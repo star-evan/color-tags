@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <mask id="ct-ring" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <path d="M 20.00 31.00 A 11 11 0 0 1 31.00 20.00 L 61.03 20.00 A 12 12 0 0 1 69.51 23.51 L 104.21 58.21 A 13 13 0 0 1 104.21 76.59 L 76.59 104.21 A 13 13 0 0 1 58.21 104.21 L 23.51 69.51 A 12 12 0 0 1 20.00 61.03 L 20.00 31.00 Z" stroke="#FFFFFF" stroke-width="10.5" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <g mask="url(#ct-ring)">
+    <rect width="128" height="128" fill="#34A853"/>
+    <polygon points="55,0 128,0 128,32 64,96 55,55" fill="#FBBC04"/>
+    <polygon points="0,55 55,55 96,64 32,128 0,128" fill="#4285F4"/>
+    <rect x="0" y="0" width="57" height="57" fill="#EA4335"/>
+  </g>
+  <circle cx="42.5" cy="42.5" r="7.5" fill="#EA4335"/>
+</svg>

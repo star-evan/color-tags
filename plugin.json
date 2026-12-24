@@ -1,0 +1,29 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "color-tags",
+  "displayName": "会话颜色标签 (Color Tags)",
+  "version": "1.0.0",
+  "description": "给 Antigravity 会话打颜色标签（红/橙/黄/绿/蓝/紫/灰）与文字标签，支持侧边栏彩色圆点实时同步，以及在右侧栏和左侧全局栏打开可视化颜色筛选看板。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开会话颜色标签看板",
+    "把当前会话标成橙色并打上 release 标签",
+    "列出所有标了红色或橙色的会话"
+  ],
+  "author": {
+    "name": "star-evan",
+    "url": "https://github.com/star-evan"
+  },
+  "homepage": "https://github.com/star-evan/color-tags",
+  "repository": "https://github.com/star-evan/color-tags",
+  "license": "MIT",
+  "keywords": [
+    "color-tags",
+    "conversations",
+    "tags",
+    "organizer",
+    "mcp-app",
+    "sidebar",
+    "productivity"
+  ]
+}
