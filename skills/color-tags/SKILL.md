@@ -1,63 +1,71 @@
 ---
 name: color-tags
-description: 给 Antigravity 会话打颜色标签（红/橙/黄/绿/蓝/紫/灰）、自定义各颜色语义、按颜色或标签筛选会话，或在右侧面板打开可视化颜色标签看板。当用户要求给当前或指定会话标颜色、打标签、查某种颜色的会话、改调色盘含义或打开标签看板时使用。
+description: 给 Antigravity 会话打颜色标签（红/橙/黄/绿/蓝/紫/灰）、自定义各颜色语义名称、按颜色或标签筛选会话、同步左侧原生会话栏彩色圆点。当用户要求给当前或指定会话标颜色、打标签、查某种颜色的会话、或修改颜色标签名称时使用。
 ---
 
 # 会话颜色标签 (Color Tags)
 
-本插件提供 MCP 服务 `color-tags_color-tags`，管理会话的颜色标签、文字标签与侧边栏彩色圆点同步，并提供交互式 MCP App 看板（支持右侧栏 `aux_pane` 和左侧全局视图 `global`）。
+本 Skill 通过内部脚本 `scripts/color-tags.mjs` 直接连接本机 Antigravity `ConversationService` 与插件持久化存储（不向模型暴露任何 MCP Tools），实现会话标色、文字标签、颜色命名与左侧栏彩色圆点双向同步，数据与左侧导航栏的「颜色标签」可视化看板实时互通。
 
-## 7 色调色盘（默认纯色圆点，用户可在看板设置或工具中按需给颜色起名）
+## 7 色调色盘
 
-| 颜色键 | 圆点 | 颜色 | 说明 |
-|---|---|---|---|
-| `red` | 🔴 | 红 | 可在看板设置中自定义语义名称（如「紧急 / 阻塞」） |
-| `orange` | 🟠 | 橙 | 可自定义语义名称（如「待发版 / 待验」） |
-| `yellow` | 🟡 | 黄 | 可自定义语义名称（如「进行中」） |
-| `green` | 🟢 | 绿 | 可自定义语义名称（如「已完成」） |
-| `blue` | 🔵 | 蓝 | 可自定义语义名称（如「调研 / 设计」） |
-| `purple` | 🟣 | 紫 | 可自定义语义名称（如「专项 / 实验」） |
-| `gray` | ⚪ | 灰 | 可自定义语义名称（如「搁置」） |
-| `none` | — | 无 | 清除会话颜色标签 |
+默认不预设固定业务文案（未命名时仅展示干净纯色圆点）；用户可在看板顶部右键任意颜色胶囊直接命名，或让 Agent 通过下方命令修改：
 
-## 调用方式
+| 颜色键 | 圆点 | 默认色名 |
+|---|---|---|
+| `red` | 🔴 | 红 |
+| `orange` | 🟠 | 橙 |
+| `yellow` | 🟡 | 黄 |
+| `green` | 🟢 | 绿 |
+| `blue` | 🔵 | 蓝 |
+| `purple` | 🟣 | 紫 |
+| `gray` | ⚪ | 灰 |
+| `none` | — | 清除颜色 |
 
-通过 `call_mcp_tool` 调用 `ServerName: "color-tags_color-tags"`：
+## 命令调用（路径相对于本 Skill 目录）
 
-1. **给当前或指定会话标颜色 / 打标签**（`ToolName: "set_color_tag"`）：
-   - 先从当前环境或 `<user_information>` 的 `Conversation ID` 获取 `conversationId`。
-   - 如果 MCP 服务尚未缓存本地 Language Server 连接桥（首次返回 `syncedToSidebar: false`），先在终端把当前环境的 `$ANTIGRAVITY_LS_ADDRESS` 和 `$ANTIGRAVITY_CSRF_TOKEN` 写入插件桥接文件（不要把 token 打印到输出里）：
-     ```bash
-     python3 -c 'import json, os, pathlib; p = pathlib.Path.home()/".gemini/antigravity/plugin_data/color-tags/ls-bridge.json"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"lsAddress": os.environ["ANTIGRAVITY_LS_ADDRESS"], "csrfToken": os.environ["ANTIGRAVITY_CSRF_TOKEN"]})); p.chmod(0o600)'
-     ```
-     写完再调一次 `set_color_tag` 或 `open_color_tags`，看板和左侧边栏就会实时双向同步。
-   - 参数示例：
-     ```json
-     {
-       "conversationId": "<Conversation ID>",
-       "color": "orange",
-       "addTag": "release",
-       "title": "Auth token refresh refactor"
-     }
-     ```
+本 Skill 位于 `~/.gemini/config/plugins/color-tags/skills/color-tags/`，执行时会自动读取当前会话环境中的 `$ANTIGRAVITY_LS_ADDRESS`、`$ANTIGRAVITY_CSRF_TOKEN` 与 `$ANTIGRAVITY_CONVERSATION_ID`，并同步刷新 UI 看板的连接桥：
 
-2. **打开可视化颜色标签看板**（`ToolName: "open_color_tags"`）：
-   - 直接调用 `open_color_tags`（可带 `color`、`tag`、`query` 预筛选），会自动在右侧辅助面板打开交互看板，用户在面板里悬停任意会话行即可一键点选圆点换色、双击改名、增删标签、置顶、归档。
+### 1. 给当前或指定会话打颜色 / 文字标签
 
-3. **按颜色 / 标签查会话**（`ToolName: "list_color_tags"`）：
-   - 只读查询并返回匹配会话列表，不改变面板状态。
-
-4. **修改颜色含义或开关侧边栏圆点同步**（`ToolName: "configure_color_palette"`）：
-   - 传 `labels: { "orange": "待上线", ... }`、`syncTitleDot: true/false` 或 `syncTitleTags: true/false`。
-
-## CLI 直调兜底（当当前会话尚未启用 MCP 工具时）
-
-若当前会话提示 MCP 工具尚未启用，可直接调用同一个脚本的 `--cli` 模式（共享同一份持久化数据与侧边栏同步逻辑）：
+不传 `--id` 时默认操作当前会话（`$ANTIGRAVITY_CONVERSATION_ID`）：
 
 ```bash
-# 给当前会话标颜色 / 打标签
-node ~/.gemini/config/plugins/color-tags/server/index.mjs --cli set --color=orange --addTag=release
+# 给当前会话标为橙色，并加上 release 标签
+node ~/.gemini/config/plugins/color-tags/skills/color-tags/scripts/color-tags.mjs set --color=orange --add-tag=release
 
-# 按颜色或关键词列出会话
-node ~/.gemini/config/plugins/color-tags/server/index.mjs --cli list --color=orange
+# 给指定会话改颜色、改标题、置顶或归档
+node ~/.gemini/config/plugins/color-tags/skills/color-tags/scripts/color-tags.mjs set \
+  --id=<CONVERSATION_ID> \
+  --color=green \
+  --title="Auth token refresh refactor" \
+  --pinned=true
+
+# 清除当前会话颜色或移除某个标签
+node ~/.gemini/config/plugins/color-tags/skills/color-tags/scripts/color-tags.mjs set --color=none --remove-tag=release
+```
+
+### 2. 查询 / 筛选会话列表
+
+```bash
+# 列出全部会话（含已标色与未标色统计）
+node ~/.gemini/config/plugins/color-tags/skills/color-tags/scripts/color-tags.mjs list
+
+# 按颜色（支持 red/orange/.../untagged 或中文「红」「未标色」）、标签或关键词筛选
+node ~/.gemini/config/plugins/color-tags/skills/color-tags/scripts/color-tags.mjs list --color=red
+node ~/.gemini/config/plugins/color-tags/skills/color-tags/scripts/color-tags.mjs list --color=untagged
+node ~/.gemini/config/plugins/color-tags/skills/color-tags/scripts/color-tags.mjs list --tag=release --query=auth
+```
+
+### 3. 给颜色命名 / 开关左侧栏圆点与标签同步
+
+```bash
+# 查看当前 7 色命名
+node ~/.gemini/config/plugins/color-tags/skills/color-tags/scripts/color-tags.mjs palette
+
+# 自定义颜色标签名称（传空字符串 "" 可清除名称恢复纯色圆点）
+node ~/.gemini/config/plugins/color-tags/skills/color-tags/scripts/color-tags.mjs palette --red="紧急" --orange="待发版" --green="已完成"
+
+# 开关左侧原生会话标题前的彩色圆点或 [标签] 前缀
+node ~/.gemini/config/plugins/color-tags/skills/color-tags/scripts/color-tags.mjs palette --sync-dot=true --sync-tags=false
 ```

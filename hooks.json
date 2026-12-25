@@ -1,0 +1,19 @@
+{
+  "ls-bridge-sync": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./scripts/sync-bridge.mjs",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./scripts/sync-bridge.mjs",
+        "timeout": 5
+      }
+    ]
+  }
+}

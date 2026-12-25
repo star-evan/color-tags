@@ -499,6 +499,40 @@ button, input { font: inherit; color: inherit; }
   z-index: 60;
 }
 .ct-toast.is-visible { opacity: 0.94; }
+
+.ct-fchip.is-editing {
+  background: var(--ct-bg);
+  border-color: var(--ct-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ct-ring) 18%, transparent);
+  padding: 0 6px 0 8px;
+  cursor: text;
+}
+.ct-chip-input {
+  width: 96px;
+  height: 20px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ct-text);
+  padding: 0;
+}
+.ct-chip-input::placeholder {
+  color: var(--ct-muted);
+  font-weight: 400;
+}
+.ct-group-edit-wrap {
+  cursor: default;
+}
+.ct-group-input {
+  width: 140px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid var(--ct-ring);
+  background: var(--ct-bg);
+}
 </style>
 </head>
 <body>
@@ -603,53 +637,312 @@ Boolean requesting whether a visible border and background is provided by the ho
 - omitted: host decides border`),availableDisplayModes:o(t1).optional().describe("Display modes the view supports.\n\nTakes precedence over the deprecated `appCapabilities.availableDisplayModes`.\nTo ignore unknown modes as the specification requires, read it with the SDK's\n`getViewDisplayModes()`: `McpUiResourceMetaSchema` rejects the whole object for one."),preferredDisplayMode:t1.optional().describe("Display mode in which the view prefers to be first shown.\n\nA hint: the host may ignore it. The view reads the mode it is displayed in from `hostContext.displayMode`. Must be listed in `availableDisplayModes`, if that is set.")}),KX=B({method:K("ui/request-display-mode"),params:B({mode:t1.describe("The display mode being requested.")})}),jJ=B({mode:t1.describe("The display mode that was actually set. May differ from requested if not supported.")}).passthrough(),vJ=q([K("model"),K("app")]).describe("Tool visibility scope - who can access the tool."),gJ=B({type:G().describe('Kind of entrypoint. The specification defines `"global"`\nand `"thread"`. Hosts ignore the types that they do not support.')}).passthrough(),$X=B({type:K("global")}),DX=B({type:K("thread")}),XX=B({resourceUri:G().optional(),visibility:o(vJ).optional().describe(`Who can access this tool. Default: ["model", "app"]
 - "model": Tool visible to and callable by the agent
 - "app": Tool callable by the app from this server only`),entrypoints:o(gJ).optional().describe("Ways for the user to open this tool's view from the host's own UI.\nOnly has an effect on a tool that declares a UI resource.\nTo ignore malformed entries as the specification requires, read it with the\nSDK's `getToolEntrypoints()`: `McpUiToolMetaSchema` rejects the whole object for one."),csp:Fw().optional(),permissions:Fw().optional()}),NX=B({mimeTypes:o(G()).optional().describe('Array of supported MIME types for UI resources.\nMust include `"text/html;profile=mcp-app"` for MCP Apps support.')}),VX=B({method:K("ui/download-file"),params:B({contents:o(q([f0,y0])).describe("Resource contents to download — embedded (inline data) or linked (host fetches). Uses standard MCP resource types.")})}),UX=B({method:K("ui/message"),params:B({role:K("user").describe('Message role, currently only "user" is supported.'),content:o(sQ).describe("Message content blocks (text, image, etc.).")})}),AX=B({method:K("ui/notifications/sandbox-resource-ready"),params:B({html:G().describe("HTML content to load into the inner iframe."),sandbox:G().optional().describe("Optional override for the inner iframe's sandbox attribute."),csp:T8.optional().describe("CSP configuration from resource metadata."),permissions:O8.optional().describe("Sandbox permissions from resource metadata.")})}),kJ=B({method:K("ui/notifications/tool-result"),params:r1.describe("Standard MCP tool execution result.")}),NG=B({toolInfo:B({id:yQ.optional().describe("JSON-RPC id of the tools/call request."),tool:d1.describe("Tool definition including name, inputSchema, etc.")}).optional().describe("Metadata of the tool call that instantiated this App."),theme:VJ.optional().describe("Current color theme preference."),styles:PJ.optional().describe("Style configuration for theming the app."),displayMode:t1.optional().describe("How the UI is currently displayed."),availableDisplayModes:o(t1).optional().describe("Display modes the host supports."),containerDimensions:q([B({height:I().describe("Fixed container height in pixels.")}),B({maxHeight:q([I(),qw()]).optional().describe("Maximum container height in pixels.")})]).and(q([B({width:I().describe("Fixed container width in pixels.")}),B({maxWidth:q([I(),qw()]).optional().describe("Maximum container width in pixels.")})])).optional().describe(`Container dimensions. Represents the dimensions of the iframe or other
-container holding the app. Specify either width or maxWidth, and either height or maxHeight.`),locale:G().optional().describe("User's language and region preference in BCP 47 format."),timeZone:G().optional().describe("User's timezone in IANA format."),userAgent:G().optional().describe("Host application identifier."),platform:q([K("web"),K("desktop"),K("mobile")]).optional().describe("Platform type for responsive design decisions."),deviceCapabilities:B({touch:F().optional().describe("Whether the device supports touch input."),hover:F().optional().describe("Whether the device supports hover interactions.")}).optional().describe("Device input capabilities."),safeAreaInsets:B({top:I().describe("Top safe area inset in pixels."),right:I().describe("Right safe area inset in pixels."),bottom:I().describe("Bottom safe area inset in pixels."),left:I().describe("Left safe area inset in pixels.")}).optional().describe("Mobile safe area boundaries in pixels."),viewState:C(G(),T().describe("State last saved for this View instance via ui/set-view-state, or null if nothing is saved. Sent only in the ui/initialize result.")).optional().nullable().describe("State last saved for this View instance via ui/set-view-state, or null if nothing is saved. Sent only in the ui/initialize result.")}).passthrough(),hJ=B({method:K("ui/notifications/host-context-changed"),params:NG.describe("Partial context update containing only changed fields.")}),IX=B({method:K("ui/update-model-context"),params:B({content:o(sQ).optional().describe("Context content blocks (text, image, etc.)."),structuredContent:C(G(),T().describe("Structured content for machine-readable context data.")).optional().describe("Structured content for machine-readable context data.")})}),EX=B({method:K("ui/initialize"),params:B({appInfo:tQ.describe("App identification (name and version)."),appCapabilities:RJ.describe("Features and capabilities this app provides."),protocolVersion:G().describe("Protocol version this app supports.")})}),xJ=B({protocolVersion:G().describe('Negotiated protocol version string (e.g., "2025-11-21").'),hostInfo:tQ.describe("Host application identification and version."),hostCapabilities:ZJ.describe("Features and capabilities provided by the host."),hostContext:NG.describe("Rich context about the host environment.")}).passthrough(),fJ={target:"draft-2020-12"};async function z8(Q,M){let H=Q["~standard"];if(H.jsonSchema)return H.jsonSchema[M](fJ);throw Error(`Schema (vendor: ${H.vendor}) does not implement Standard JSON Schema (~standard.jsonSchema). Use a library that does (zod v4, ArkType, Valibot) or wrap your schema accordingly.`)}async function YG(Q,M,H=""){let w=await Q["~standard"].validate(M);if(w.issues){let W=w.issues.map((b)=>{let L=b.path?.map((Y)=>typeof Y==="object"?Y.key:Y).join(".");return L?`${L}: ${b.message}`:b.message}).join("; ");throw Error(H+W)}return w.value}function CW(Q){let M=document.documentElement;M.setAttribute("data-theme",Q),M.style.colorScheme=Q}function P8(Q,M=document.documentElement){for(let[H,w]of Object.entries(Q))if(w!==void 0)M.style.setProperty(H,w)}function yJ(Q,M){let H={...Q,...M};if(M.experimental!==void 0)H.experimental={...Q.experimental,...M.experimental};if(M.tools!==void 0)H.tools={...Q.tools,...M.tools};return H}class _W extends E8{_appInfo;_appCapabilities;options;_hostCapabilities;_hostInfo;_hostContext;_viewStateSaves=0;_lastStoredViewStateSave=0;_registeredTools={};_webMcpMirrors=new Map;_webMcpCallCount=0;_webMcpWatched;_initializedSent=!1;_registeredEvents=new Set;_events=new BG;_methods=new JG;setRequestHandler=(...Q)=>{let[M,...H]=LG("request",Q)??Q;this._methods.claim(M,"setRequestHandler"),super.setRequestHandler.call(this,M,...H)};setNotificationHandler=(...Q)=>{let[M,...H]=LG("notification",Q)??Q;this._methods.claim(M,"setNotificationHandler"),super.setNotificationHandler.call(this,M,...H)};removeRequestHandler=(Q)=>{this._methods.release(Q),super.removeRequestHandler(Q)};removeNotificationHandler=(Q)=>{this._methods.release(Q),super.removeNotificationHandler(Q)};replaceRequestHandler=(Q,...M)=>{this._methods.replace(Q),super.setRequestHandler.call(this,Q,...M)};_assertInitialized(Q){if(this._initializedSent)return;let M=`[ext-apps] App.${Q}() called before connect() completed the ui/initialize handshake. Await app.connect() before calling this method, or move data loading to an ontoolresult handler.`;if(this.options?.strict)throw Error(M);console.warn(`${M}. This will throw in a future release.`)}eventSchemas={toolinput:FJ,toolinputpartial:zJ,toolresult:kJ,toolcancelled:TJ,hostcontextchanged:hJ};static ONE_SHOT_EVENTS=new Set(["toolinput","toolinputpartial","toolresult","toolcancelled"]);_everHadListener=new Set;_assertHandlerTiming(Q){if(!_W.ONE_SHOT_EVENTS.has(Q)||this._everHadListener.has(Q))return;if(this._everHadListener.add(Q),!this._initializedSent)return;let M=`[ext-apps] "${String(Q)}" handler registered after connect() completed the ui/initialize handshake. The host may have already sent this notification. Register handlers before calling app.connect().`;if(this.options?.strict)throw Error(M);console.warn(M)}setEventHandler(Q,M){if(M)this._assertHandlerTiming(Q);this._ensureEventSlot(Q),this._events.setHandler(Q,M)}addEventListener(Q,M){this._assertHandlerTiming(Q),this._ensureEventSlot(Q),this._events.addEventListener(Q,M)}removeEventListener(Q,M){this._events.removeEventListener(Q,M)}_ensureEventSlot(Q){if(this._registeredEvents.has(Q))return;let M=this.eventSchemas[Q];if(!M)throw Error(`Unknown event: ${String(Q)}`);this.setNotificationHandler(M.shape.method.value,{params:M.shape.params},(H)=>{let w=H;if(Q==="hostcontextchanged")this._hostContext={...this._hostContext,...w};this._events.dispatch(Q,w)}),this._registeredEvents.add(Q)}getEventHandler(Q){return this._events.getHandler(Q)}warnIfRequestHandlerReplaced(Q,M,H){if(M&&H)console.warn(`[MCP Apps] ${Q} handler replaced. Previous handler will no longer be called.`)}constructor(Q,M={},H={autoResize:!0}){super(H);if(this._appInfo=Q,this._appCapabilities=M,this.options=H,this._methods.replace("notifications/cancelled"),this._methods.replace("notifications/progress"),!H.allowUnsafeEval)$Q({jitless:!0});this.replaceRequestHandler("ping",(w)=>{return console.log("Received ping:",w.params),{}}),this.setEventHandler("hostcontextchanged",void 0)}buildContext(Q){return Q}registerAppCapabilities(Q){if(this.transport)throw Error("Cannot register capabilities after transport is established");this._appCapabilities=yJ(this._appCapabilities,Q)}registerTool(Q,M,H){if(this._registeredTools[Q])throw Error(`Tool ${Q} is already registered`);let w=this,W=()=>{if(w._initializedSent&&w._appCapabilities.tools?.listChanged)w.sendToolListChanged();w.syncWebMcpMirror(Q)},b=M.inputSchema!==void 0,L={title:M.title,description:M.description,inputSchema:M.inputSchema,outputSchema:M.outputSchema,annotations:M.annotations,_meta:M._meta,enabled:!0,enable(){this.enabled=!0,W()},disable(){this.enabled=!1,W()},update(Y){Object.assign(this,Y),W()},remove(){if(w._registeredTools[Q]!==L)return;delete w._registeredTools[Q],W()},handler:async(Y,J)=>{if(!L.enabled)throw Error(`Tool ${Q} is disabled`);let $;if(b){let D=L.inputSchema,V=D?await YG(D,Y??{},`Invalid input for tool ${Q}: `):Y??{};$=await H(V,J)}else $=await H(J);if(L.outputSchema&&!$.isError)$.structuredContent=await YG(L.outputSchema,$.structuredContent,`Invalid output for tool ${Q}: `);return $}};if(this._registeredTools[Q]=L,!this._appCapabilities.tools&&!this.transport)this.registerAppCapabilities({tools:{listChanged:!0}});return this.ensureToolHandlersInitialized(),W(),L}_toolHandlersInitialized=!1;ensureToolHandlersInitialized(){if(this._toolHandlersInitialized)return;this._toolHandlersInitialized=!0,this.oncalltool=async(Q,M)=>{let H=this._registeredTools[Q.name];if(H)return H.handler(Q.arguments,M);let w=await this.callWebMcpBridgedTool(Q,M.mcpReq.signal);if(w)return w;throw Error(`Tool ${Q.name} not found`)},this.onlisttools=async(Q,M)=>{let H=await Promise.all(Object.entries(this._registeredTools).filter(([w,W])=>W.enabled).map(async([w,W])=>{let b={name:w,title:W.title,description:W.description,inputSchema:W.inputSchema?await z8(W.inputSchema,"input"):{type:"object",properties:{}}};if(W.outputSchema)b.outputSchema=await z8(W.outputSchema,"output");if(W.annotations)b.annotations=W.annotations;if(W._meta)b._meta=W._meta;return b}));return H.push(...await this.listWebMcpBridgedTools()),{tools:H}}}async listWebMcpBridgedTools(){if(this.options?.webMcpBridge===!1)return[];let Q=SW();if(!Q)return[];try{return(await q8(Q)).flatMap((M)=>{let H=F8(M);return H&&!this._registeredTools[H.name]?[H]:[]})}catch{return[]}}async callWebMcpBridgedTool(Q,M){if(this.options?.webMcpBridge===!1)return;if(this._registeredTools[Q.name])return;let H=SW();if(!H)return;let w,W;try{if(w=await q8(H),W=w.find((b)=>{try{return b.name===Q.name}catch{return!1}}),!W||!F8(W))return}catch{return}try{let b=KJ(await H.executeTool(W,XJ(w,Q.arguments??{}),{signal:M}));return{content:[],structuredContent:XG(b)?b:{result:b}}}catch(b){return{content:[{type:"text",text:NJ(b)}],isError:!0}}}syncWebMcpMirror(Q){if(this._webMcpMirrors.get(Q)?.abort(),this._webMcpMirrors.delete(Q),this.options?.webMcpBridge===!1)return;let M=this._registeredTools[Q];if(!M?.enabled)return;let H=BJ();if(!H)return;let w=new AbortController;this._webMcpMirrors.set(Q,w),this.mirrorToWebMcp(Q,M,H,w.signal)}async mirrorToWebMcp(Q,M,H,w){try{let W=M.inputSchema?await z8(M.inputSchema,"input"):void 0;if(w.aborted)return;await H.registerTool({name:Q,title:M.title,description:M.description||M.title||Q,inputSchema:W,annotations:M.annotations?.readOnlyHint===void 0?void 0:{readOnlyHint:M.annotations.readOnlyHint},execute:async(b,L)=>{let Y=await M.handler(b,this.buildWebMcpContext(L.signal));if(Y.isError)throw Error(JJ(Y));return Y.structuredContent??{content:Y.content}}},{signal:w})}catch(W){if(!w.aborted)console.warn(`[MCP Apps] Tool "${Q}" could not be mirrored into document.modelContext:`,W)}}buildWebMcpContext(Q){return{mcpReq:{id:`webmcp-${++this._webMcpCallCount}`,method:"tools/call",signal:Q,requestState:()=>{return},send:(...M)=>this.request(...M),notify:(M)=>this.notification(M)}}}watchWebMcpToolChanges(){if(this.options?.webMcpBridge===!1)return;let Q=SW();if(!Q||Q===this._webMcpWatched?.consumer)return;let M=()=>{if(this.transport&&this._initializedSent&&this._appCapabilities.tools?.listChanged)this.sendToolListChanged()};this.unwatchWebMcpToolChanges();try{Q.addEventListener("toolchange",M),this._webMcpWatched={consumer:Q,listener:M}}catch{this._webMcpWatched=void 0}}unwatchWebMcpToolChanges(){try{this._webMcpWatched?.consumer.removeEventListener("toolchange",this._webMcpWatched.listener)}catch{}this._webMcpWatched=void 0}_onclose(){this.unwatchWebMcpToolChanges();for(let Q of this._webMcpMirrors.values())Q.abort();this._webMcpMirrors.clear(),super._onclose()}async sendToolListChanged(Q={}){this._assertInitialized("sendToolListChanged"),await this.notification({method:"notifications/tools/list_changed",params:Q})}getHostCapabilities(){return this._hostCapabilities}getHostVersion(){return this._hostInfo}getHostContext(){return this._hostContext}get ontoolinput(){return this.getEventHandler("toolinput")}set ontoolinput(Q){this.setEventHandler("toolinput",Q)}get ontoolinputpartial(){return this.getEventHandler("toolinputpartial")}set ontoolinputpartial(Q){this.setEventHandler("toolinputpartial",Q)}get ontoolresult(){return this.getEventHandler("toolresult")}set ontoolresult(Q){this.setEventHandler("toolresult",Q)}get ontoolcancelled(){return this.getEventHandler("toolcancelled")}set ontoolcancelled(Q){this.setEventHandler("toolcancelled",Q)}get onhostcontextchanged(){return this.getEventHandler("hostcontextchanged")}set onhostcontextchanged(Q){this.setEventHandler("hostcontextchanged",Q)}_onteardown;get onteardown(){return this._onteardown}set onteardown(Q){this.warnIfRequestHandlerReplaced("onteardown",this._onteardown,Q),this._onteardown=Q,this.replaceRequestHandler("ui/resource-teardown",{params:CJ.shape.params,result:_J},(M,H)=>{if(!this._onteardown)throw Error("No onteardown handler set");return this._onteardown(M,H)})}_oncalltool;get oncalltool(){return this._oncalltool}set oncalltool(Q){this.warnIfRequestHandlerReplaced("oncalltool",this._oncalltool,Q),this._oncalltool=Q,this.replaceRequestHandler("tools/call",(M,H)=>{if(!this._oncalltool)throw Error("No oncalltool handler set");return this._oncalltool(M.params,H)})}_onlisttools;get onlisttools(){return this._onlisttools}set onlisttools(Q){this.warnIfRequestHandlerReplaced("onlisttools",this._onlisttools,Q),this._onlisttools=Q,this.replaceRequestHandler("tools/list",(M,H)=>{if(!this._onlisttools)throw Error("No onlisttools handler set");return this._onlisttools(M.params,H)})}assertCapabilityForMethod(Q){switch(Q){case"sampling/createMessage":if(!this._hostCapabilities?.sampling)throw Error(`Host does not support sampling (required for ${Q})`);break}}assertRequestHandlerCapability(Q){switch(Q){case"tools/call":case"tools/list":if(!this._appCapabilities.tools)throw Error(`Client does not support tool capability (required for ${Q})`);return;default:return}}assertNotificationCapability(Q){}async callServerTool(Q,M){if(this._assertInitialized("callServerTool"),typeof Q==="string")throw Error(`callServerTool() expects an object as its first argument, but received a string ("${Q}"). Did you mean: callServerTool({ name: "${Q}", arguments: { ... } })?`);return await this.request({method:"tools/call",params:Q},{onprogress:()=>{},resetTimeoutOnProgress:!0,...M})}async readServerResource(Q,M){return this._assertInitialized("readServerResource"),await this.request({method:"resources/read",params:Q},M)}async listServerResources(Q,M){return this._assertInitialized("listServerResources"),await this.request({method:"resources/list",params:Q},M)}async createSamplingMessage(Q,M){return this._assertInitialized("createSamplingMessage"),await this.request({method:"sampling/createMessage",params:Q},M)}sendMessage(Q,M){return this._assertInitialized("sendMessage"),this.request({method:"ui/message",params:Q},qJ,M)}sendLog(Q){return this.notification({method:"notifications/message",params:Q})}updateModelContext(Q,M){return this._assertInitialized("updateModelContext"),this.request({method:"ui/update-model-context",params:Q},p1,M)}async setViewState(Q,M){if(this._assertInitialized("setViewState"),!this._hostCapabilities?.viewState)throw Error("Host does not support saving view state (required for ui/set-view-state)");if(this._hostCapabilities.viewState.readOnly)throw Error("View state is read-only");let H=++this._viewStateSaves,w=JSON.parse(JSON.stringify(Q)),W=await this.request({method:"ui/set-view-state",params:{state:w}},SJ,M);if(H<this._lastStoredViewStateSave)return W;return this._lastStoredViewStateSave=H,this._hostContext={...this._hostContext,viewState:w},W}openLink(Q,M){return this._assertInitialized("openLink"),this.request({method:"ui/open-link",params:Q},IJ,M)}sendOpenLink=this.openLink;downloadFile(Q,M){return this._assertInitialized("downloadFile"),this.request({method:"ui/download-file",params:Q},EJ,M)}requestTeardown(Q={}){return this.notification({method:"ui/notifications/request-teardown",params:Q})}requestDisplayMode(Q,M){return this._assertInitialized("requestDisplayMode"),this.request({method:"ui/request-display-mode",params:Q},jJ,M)}sendSizeChanged(Q){return this.notification({method:"ui/notifications/size-changed",params:Q})}setupSizeChangedNotifications(){let Q=!1,M=0,H=0,w=()=>{if(Q)return;Q=!0,requestAnimationFrame(()=>{Q=!1;let b=document.documentElement,L=b.style.height;b.style.height="max-content";let Y=Math.ceil(b.getBoundingClientRect().height);b.style.height=L;let J=Math.ceil(window.innerWidth);if(J!==M||Y!==H)M=J,H=Y,this.sendSizeChanged({width:J,height:Y})})};w();let W=new ResizeObserver(w);return W.observe(document.documentElement),W.observe(document.body),()=>W.disconnect()}async connect(Q=new KG(window.parent,window.parent),M){if(this.transport)throw Error("App is already connected. Call close() before connecting again.");if(this._initializedSent=!1,this.options?.webMcpBridge!==!1&&(this._toolHandlersInitialized||!(this.oncalltool||this.onlisttools))){let H=SW();if((H?await q8(H).catch(()=>[]):[]).some((w)=>F8(w))){if(!this._appCapabilities.tools)this.registerAppCapabilities({tools:{listChanged:!0}});this.ensureToolHandlersInitialized()}}try{await super.connect(Q);let H=await this.request({method:"ui/initialize",params:{appCapabilities:this._appCapabilities,appInfo:this._appInfo,protocolVersion:GJ}},xJ,M);if(H===void 0)throw Error(`Server sent invalid initialize result: ${H}`);this._hostCapabilities=H.hostCapabilities,this._hostInfo=H.hostInfo,this._hostContext=H.hostContext,await this.notification({method:"ui/notifications/initialized"}),this._initializedSent=!0,this.watchWebMcpToolChanges();for(let w of Object.keys(this._registeredTools))this.syncWebMcpMirror(w);if(this.options?.autoResize)this.setupSizeChangedNotifications()}catch(H){throw this.close(),H}}}var Q1=new _W({name:"Color Tags",version:"1.2.0"},{}),a={connected:!0,connectionNote:"",syncTitleDot:!0,syncTitleTags:!1,palette:[{key:"red",dot:"\uD83D\uDD34",hex:"#e5484d",name:"红",label:""},{key:"orange",dot:"\uD83D\uDFE0",hex:"#f76b15",name:"橙",label:""},{key:"yellow",dot:"\uD83D\uDFE1",hex:"#e5a000",name:"黄",label:""},{key:"green",dot:"\uD83D\uDFE2",hex:"#30a46c",name:"绿",label:""},{key:"blue",dot:"\uD83D\uDD35",hex:"#0090ff",name:"蓝",label:""},{key:"purple",dot:"\uD83D\uDFE3",hex:"#8e4ec6",name:"紫",label:""},{key:"gray",dot:"⚪",hex:"#8d8d98",name:"灰",label:""}],counts:{all:0,tagged:0,untagged:0},conversations:[],allConversationsCount:0},gQ="grouped",s1="",FH="",jW="",z1=null,a1=null,qH=!1,vW=!1,RW=new Set,ZW="",S8=null,cQ={search:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.8"/><path d="M10.8 10.8L14 14"/></svg>',refresh:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7"/><path d="M13.5 2.5v2.6h-2.6"/></svg>',sliders:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.4" fill="var(--ct-bg)"/><circle cx="10.5" cy="8" r="1.4" fill="var(--ct-bg)"/><circle cx="6.5" cy="11.5" r="1.4" fill="var(--ct-bg)"/></svg>',pin:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 2.5l3.7 3.7-2.1 2.1.6 3.2-3.5-3.5-4.3 4.3"/><path d="M7.5 4.2L9.8 2.5"/><path d="M4 8.5l3.5 3.5"/></svg>',pinFilled:'<svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M9.9 2.1a.8.8 0 0 1 1.1 0l2.9 2.9a.8.8 0 0 1 0 1.1L12 8l.6 2.9a.7.7 0 0 1-1.2.6L8.7 8.8l-4.4 4.4a.6.6 0 1 1-.9-.9l4.4-4.4-2.7-2.7a.7.7 0 0 1 .6-1.2L8.6 4.6l1.3-2.5z"/></svg>',tag:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8.3V3.5a1 1 0 0 1 1-1h4.8l5.2 5.2a1 1 0 0 1 0 1.4l-3.8 3.8a1 1 0 0 1-1.4 0L2.5 8.3z"/><circle cx="5.5" cy="5.5" r="0.9" fill="currentColor"/></svg>',edit:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.2 2.5l2.3 2.3-7.8 7.8H3.4v-2.3l7.8-7.8z"/></svg>',archive:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="2.6" rx="0.6"/><path d="M3.2 5.6v6.8a1 1 0 0 0 1 1h7.6a1 1 0 0 0 1-1V5.6"/><path d="M6.5 8.5h3"/></svg>',chevron:'<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.5L7.5 6 4 9.5"/></svg>'};function T1(Q){ZW=Q;let M=document.getElementById("ct-toast");if(M)M.textContent=ZW,M.className=ZW?"ct-toast is-visible":"ct-toast";if(S8)window.clearTimeout(S8);S8=window.setTimeout(()=>{ZW="";let H=document.getElementById("ct-toast");if(H)H.className="ct-toast"},1600)}function cJ(Q){if(!Q)return"";let M=new Date(Q),H=Date.now()-M.getTime();if(Number.isNaN(H))return"";let w=Math.floor(H/60000);if(w<1)return"刚刚";if(w<60)return`${w}m`;let W=Math.floor(w/60);if(W<24)return`${W}h`;let b=Math.floor(W/24);if(b===1)return"昨天";if(b<7)return`${b}d`;return`${M.getMonth()+1}/${M.getDate()}`}function BQ(Q){return String(Q||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}function e1(Q){if(!Q)return;let M=Q.board?Q.board:Q;if(Array.isArray(M.conversations))a=M,JQ()}async function gW(){try{let Q=await Q1.callServerTool({name:"list_color_tags",arguments:{includeArchived:gQ==="archived"}});e1(Q.structuredContent)}catch(Q){T1(`刷新失败：${Q?.message||Q}`)}}function VG(){let Q={all:0,tagged:0,untagged:0};for(let M of a.palette)Q[M.key]=0;for(let M of a.conversations){if(M.archived&&gQ!=="archived")continue;if(Q.all++,M.color&&Q[M.color]!==void 0)Q[M.color]++,Q.tagged++;else Q.untagged++}a.counts=Q}async function c0(Q,M){let H=a.conversations.findIndex((w)=>w.id===Q);if(H>=0){let w={...a.conversations[H]};if(M.color!==void 0){let W=M.color==="none"?"":M.color,b=a.palette.find((L)=>L.key===W);w.color=W,w.dot=b?.dot||"",w.hex=b?.hex||"",w.colorName=b?.name||"",w.colorLabel=b?.label||""}if(M.title!==void 0)w.title=M.title;if(M.pinned!==void 0)w.pinned=M.pinned;if(M.archived!==void 0)w.archived=M.archived;if(M.addTag)w.tags=Array.from(new Set([...w.tags,M.addTag]));if(M.removeTag)w.tags=w.tags.filter((W)=>W!==M.removeTag);a.conversations[H]=w,VG(),JQ()}try{let w=await Q1.callServerTool({name:"set_color_tag",arguments:{conversationId:Q,includeArchived:gQ==="archived",...M}});e1(w.structuredContent)}catch(w){T1(`保存失败：${w?.message||w}`),await gW()}}function uJ(){return a.conversations.filter((Q)=>{if(gQ==="archived"){if(!Q.archived)return!1}else if(Q.archived)return!1;if(s1&&Q.color!==s1)return!1;if(FH&&!Q.tags.includes(FH))return!1;if(jW){let M=jW.toLowerCase();if(!`${Q.title} ${Q.tags.join(" ")} ${Q.colorLabel}`.toLowerCase().includes(M))return!1}return!0})}function lJ(){let Q=new Map;for(let M of a.conversations){if(M.archived&&gQ!=="archived")continue;for(let H of M.tags)Q.set(H,(Q.get(H)||0)+1)}return[...Q.entries()].sort((M,H)=>H[1]-M[1]).map(([M])=>M)}function C8(Q,M){let H=z1===Q.id,w=a1===Q.id;return`
-    <div class="ct-row" data-row-id="${Q.id}">
-      <span class="ct-lead-dot ${Q.hex?"is-colored":"is-blank"}" style="${Q.hex?`--dot:${Q.hex}`:""}" title="${BQ(Q.colorLabel||Q.colorName||"无颜色")}"></span>
+container holding the app. Specify either width or maxWidth, and either height or maxHeight.`),locale:G().optional().describe("User's language and region preference in BCP 47 format."),timeZone:G().optional().describe("User's timezone in IANA format."),userAgent:G().optional().describe("Host application identifier."),platform:q([K("web"),K("desktop"),K("mobile")]).optional().describe("Platform type for responsive design decisions."),deviceCapabilities:B({touch:F().optional().describe("Whether the device supports touch input."),hover:F().optional().describe("Whether the device supports hover interactions.")}).optional().describe("Device input capabilities."),safeAreaInsets:B({top:I().describe("Top safe area inset in pixels."),right:I().describe("Right safe area inset in pixels."),bottom:I().describe("Bottom safe area inset in pixels."),left:I().describe("Left safe area inset in pixels.")}).optional().describe("Mobile safe area boundaries in pixels."),viewState:C(G(),T().describe("State last saved for this View instance via ui/set-view-state, or null if nothing is saved. Sent only in the ui/initialize result.")).optional().nullable().describe("State last saved for this View instance via ui/set-view-state, or null if nothing is saved. Sent only in the ui/initialize result.")}).passthrough(),hJ=B({method:K("ui/notifications/host-context-changed"),params:NG.describe("Partial context update containing only changed fields.")}),IX=B({method:K("ui/update-model-context"),params:B({content:o(sQ).optional().describe("Context content blocks (text, image, etc.)."),structuredContent:C(G(),T().describe("Structured content for machine-readable context data.")).optional().describe("Structured content for machine-readable context data.")})}),EX=B({method:K("ui/initialize"),params:B({appInfo:tQ.describe("App identification (name and version)."),appCapabilities:RJ.describe("Features and capabilities this app provides."),protocolVersion:G().describe("Protocol version this app supports.")})}),xJ=B({protocolVersion:G().describe('Negotiated protocol version string (e.g., "2025-11-21").'),hostInfo:tQ.describe("Host application identification and version."),hostCapabilities:ZJ.describe("Features and capabilities provided by the host."),hostContext:NG.describe("Rich context about the host environment.")}).passthrough(),fJ={target:"draft-2020-12"};async function z8(Q,M){let H=Q["~standard"];if(H.jsonSchema)return H.jsonSchema[M](fJ);throw Error(`Schema (vendor: ${H.vendor}) does not implement Standard JSON Schema (~standard.jsonSchema). Use a library that does (zod v4, ArkType, Valibot) or wrap your schema accordingly.`)}async function YG(Q,M,H=""){let w=await Q["~standard"].validate(M);if(w.issues){let W=w.issues.map((b)=>{let L=b.path?.map((Y)=>typeof Y==="object"?Y.key:Y).join(".");return L?`${L}: ${b.message}`:b.message}).join("; ");throw Error(H+W)}return w.value}function CW(Q){let M=document.documentElement;M.setAttribute("data-theme",Q),M.style.colorScheme=Q}function P8(Q,M=document.documentElement){for(let[H,w]of Object.entries(Q))if(w!==void 0)M.style.setProperty(H,w)}function yJ(Q,M){let H={...Q,...M};if(M.experimental!==void 0)H.experimental={...Q.experimental,...M.experimental};if(M.tools!==void 0)H.tools={...Q.tools,...M.tools};return H}class _W extends E8{_appInfo;_appCapabilities;options;_hostCapabilities;_hostInfo;_hostContext;_viewStateSaves=0;_lastStoredViewStateSave=0;_registeredTools={};_webMcpMirrors=new Map;_webMcpCallCount=0;_webMcpWatched;_initializedSent=!1;_registeredEvents=new Set;_events=new BG;_methods=new JG;setRequestHandler=(...Q)=>{let[M,...H]=LG("request",Q)??Q;this._methods.claim(M,"setRequestHandler"),super.setRequestHandler.call(this,M,...H)};setNotificationHandler=(...Q)=>{let[M,...H]=LG("notification",Q)??Q;this._methods.claim(M,"setNotificationHandler"),super.setNotificationHandler.call(this,M,...H)};removeRequestHandler=(Q)=>{this._methods.release(Q),super.removeRequestHandler(Q)};removeNotificationHandler=(Q)=>{this._methods.release(Q),super.removeNotificationHandler(Q)};replaceRequestHandler=(Q,...M)=>{this._methods.replace(Q),super.setRequestHandler.call(this,Q,...M)};_assertInitialized(Q){if(this._initializedSent)return;let M=`[ext-apps] App.${Q}() called before connect() completed the ui/initialize handshake. Await app.connect() before calling this method, or move data loading to an ontoolresult handler.`;if(this.options?.strict)throw Error(M);console.warn(`${M}. This will throw in a future release.`)}eventSchemas={toolinput:FJ,toolinputpartial:zJ,toolresult:kJ,toolcancelled:TJ,hostcontextchanged:hJ};static ONE_SHOT_EVENTS=new Set(["toolinput","toolinputpartial","toolresult","toolcancelled"]);_everHadListener=new Set;_assertHandlerTiming(Q){if(!_W.ONE_SHOT_EVENTS.has(Q)||this._everHadListener.has(Q))return;if(this._everHadListener.add(Q),!this._initializedSent)return;let M=`[ext-apps] "${String(Q)}" handler registered after connect() completed the ui/initialize handshake. The host may have already sent this notification. Register handlers before calling app.connect().`;if(this.options?.strict)throw Error(M);console.warn(M)}setEventHandler(Q,M){if(M)this._assertHandlerTiming(Q);this._ensureEventSlot(Q),this._events.setHandler(Q,M)}addEventListener(Q,M){this._assertHandlerTiming(Q),this._ensureEventSlot(Q),this._events.addEventListener(Q,M)}removeEventListener(Q,M){this._events.removeEventListener(Q,M)}_ensureEventSlot(Q){if(this._registeredEvents.has(Q))return;let M=this.eventSchemas[Q];if(!M)throw Error(`Unknown event: ${String(Q)}`);this.setNotificationHandler(M.shape.method.value,{params:M.shape.params},(H)=>{let w=H;if(Q==="hostcontextchanged")this._hostContext={...this._hostContext,...w};this._events.dispatch(Q,w)}),this._registeredEvents.add(Q)}getEventHandler(Q){return this._events.getHandler(Q)}warnIfRequestHandlerReplaced(Q,M,H){if(M&&H)console.warn(`[MCP Apps] ${Q} handler replaced. Previous handler will no longer be called.`)}constructor(Q,M={},H={autoResize:!0}){super(H);if(this._appInfo=Q,this._appCapabilities=M,this.options=H,this._methods.replace("notifications/cancelled"),this._methods.replace("notifications/progress"),!H.allowUnsafeEval)$Q({jitless:!0});this.replaceRequestHandler("ping",(w)=>{return console.log("Received ping:",w.params),{}}),this.setEventHandler("hostcontextchanged",void 0)}buildContext(Q){return Q}registerAppCapabilities(Q){if(this.transport)throw Error("Cannot register capabilities after transport is established");this._appCapabilities=yJ(this._appCapabilities,Q)}registerTool(Q,M,H){if(this._registeredTools[Q])throw Error(`Tool ${Q} is already registered`);let w=this,W=()=>{if(w._initializedSent&&w._appCapabilities.tools?.listChanged)w.sendToolListChanged();w.syncWebMcpMirror(Q)},b=M.inputSchema!==void 0,L={title:M.title,description:M.description,inputSchema:M.inputSchema,outputSchema:M.outputSchema,annotations:M.annotations,_meta:M._meta,enabled:!0,enable(){this.enabled=!0,W()},disable(){this.enabled=!1,W()},update(Y){Object.assign(this,Y),W()},remove(){if(w._registeredTools[Q]!==L)return;delete w._registeredTools[Q],W()},handler:async(Y,J)=>{if(!L.enabled)throw Error(`Tool ${Q} is disabled`);let $;if(b){let D=L.inputSchema,V=D?await YG(D,Y??{},`Invalid input for tool ${Q}: `):Y??{};$=await H(V,J)}else $=await H(J);if(L.outputSchema&&!$.isError)$.structuredContent=await YG(L.outputSchema,$.structuredContent,`Invalid output for tool ${Q}: `);return $}};if(this._registeredTools[Q]=L,!this._appCapabilities.tools&&!this.transport)this.registerAppCapabilities({tools:{listChanged:!0}});return this.ensureToolHandlersInitialized(),W(),L}_toolHandlersInitialized=!1;ensureToolHandlersInitialized(){if(this._toolHandlersInitialized)return;this._toolHandlersInitialized=!0,this.oncalltool=async(Q,M)=>{let H=this._registeredTools[Q.name];if(H)return H.handler(Q.arguments,M);let w=await this.callWebMcpBridgedTool(Q,M.mcpReq.signal);if(w)return w;throw Error(`Tool ${Q.name} not found`)},this.onlisttools=async(Q,M)=>{let H=await Promise.all(Object.entries(this._registeredTools).filter(([w,W])=>W.enabled).map(async([w,W])=>{let b={name:w,title:W.title,description:W.description,inputSchema:W.inputSchema?await z8(W.inputSchema,"input"):{type:"object",properties:{}}};if(W.outputSchema)b.outputSchema=await z8(W.outputSchema,"output");if(W.annotations)b.annotations=W.annotations;if(W._meta)b._meta=W._meta;return b}));return H.push(...await this.listWebMcpBridgedTools()),{tools:H}}}async listWebMcpBridgedTools(){if(this.options?.webMcpBridge===!1)return[];let Q=SW();if(!Q)return[];try{return(await q8(Q)).flatMap((M)=>{let H=F8(M);return H&&!this._registeredTools[H.name]?[H]:[]})}catch{return[]}}async callWebMcpBridgedTool(Q,M){if(this.options?.webMcpBridge===!1)return;if(this._registeredTools[Q.name])return;let H=SW();if(!H)return;let w,W;try{if(w=await q8(H),W=w.find((b)=>{try{return b.name===Q.name}catch{return!1}}),!W||!F8(W))return}catch{return}try{let b=KJ(await H.executeTool(W,XJ(w,Q.arguments??{}),{signal:M}));return{content:[],structuredContent:XG(b)?b:{result:b}}}catch(b){return{content:[{type:"text",text:NJ(b)}],isError:!0}}}syncWebMcpMirror(Q){if(this._webMcpMirrors.get(Q)?.abort(),this._webMcpMirrors.delete(Q),this.options?.webMcpBridge===!1)return;let M=this._registeredTools[Q];if(!M?.enabled)return;let H=BJ();if(!H)return;let w=new AbortController;this._webMcpMirrors.set(Q,w),this.mirrorToWebMcp(Q,M,H,w.signal)}async mirrorToWebMcp(Q,M,H,w){try{let W=M.inputSchema?await z8(M.inputSchema,"input"):void 0;if(w.aborted)return;await H.registerTool({name:Q,title:M.title,description:M.description||M.title||Q,inputSchema:W,annotations:M.annotations?.readOnlyHint===void 0?void 0:{readOnlyHint:M.annotations.readOnlyHint},execute:async(b,L)=>{let Y=await M.handler(b,this.buildWebMcpContext(L.signal));if(Y.isError)throw Error(JJ(Y));return Y.structuredContent??{content:Y.content}}},{signal:w})}catch(W){if(!w.aborted)console.warn(`[MCP Apps] Tool "${Q}" could not be mirrored into document.modelContext:`,W)}}buildWebMcpContext(Q){return{mcpReq:{id:`webmcp-${++this._webMcpCallCount}`,method:"tools/call",signal:Q,requestState:()=>{return},send:(...M)=>this.request(...M),notify:(M)=>this.notification(M)}}}watchWebMcpToolChanges(){if(this.options?.webMcpBridge===!1)return;let Q=SW();if(!Q||Q===this._webMcpWatched?.consumer)return;let M=()=>{if(this.transport&&this._initializedSent&&this._appCapabilities.tools?.listChanged)this.sendToolListChanged()};this.unwatchWebMcpToolChanges();try{Q.addEventListener("toolchange",M),this._webMcpWatched={consumer:Q,listener:M}}catch{this._webMcpWatched=void 0}}unwatchWebMcpToolChanges(){try{this._webMcpWatched?.consumer.removeEventListener("toolchange",this._webMcpWatched.listener)}catch{}this._webMcpWatched=void 0}_onclose(){this.unwatchWebMcpToolChanges();for(let Q of this._webMcpMirrors.values())Q.abort();this._webMcpMirrors.clear(),super._onclose()}async sendToolListChanged(Q={}){this._assertInitialized("sendToolListChanged"),await this.notification({method:"notifications/tools/list_changed",params:Q})}getHostCapabilities(){return this._hostCapabilities}getHostVersion(){return this._hostInfo}getHostContext(){return this._hostContext}get ontoolinput(){return this.getEventHandler("toolinput")}set ontoolinput(Q){this.setEventHandler("toolinput",Q)}get ontoolinputpartial(){return this.getEventHandler("toolinputpartial")}set ontoolinputpartial(Q){this.setEventHandler("toolinputpartial",Q)}get ontoolresult(){return this.getEventHandler("toolresult")}set ontoolresult(Q){this.setEventHandler("toolresult",Q)}get ontoolcancelled(){return this.getEventHandler("toolcancelled")}set ontoolcancelled(Q){this.setEventHandler("toolcancelled",Q)}get onhostcontextchanged(){return this.getEventHandler("hostcontextchanged")}set onhostcontextchanged(Q){this.setEventHandler("hostcontextchanged",Q)}_onteardown;get onteardown(){return this._onteardown}set onteardown(Q){this.warnIfRequestHandlerReplaced("onteardown",this._onteardown,Q),this._onteardown=Q,this.replaceRequestHandler("ui/resource-teardown",{params:CJ.shape.params,result:_J},(M,H)=>{if(!this._onteardown)throw Error("No onteardown handler set");return this._onteardown(M,H)})}_oncalltool;get oncalltool(){return this._oncalltool}set oncalltool(Q){this.warnIfRequestHandlerReplaced("oncalltool",this._oncalltool,Q),this._oncalltool=Q,this.replaceRequestHandler("tools/call",(M,H)=>{if(!this._oncalltool)throw Error("No oncalltool handler set");return this._oncalltool(M.params,H)})}_onlisttools;get onlisttools(){return this._onlisttools}set onlisttools(Q){this.warnIfRequestHandlerReplaced("onlisttools",this._onlisttools,Q),this._onlisttools=Q,this.replaceRequestHandler("tools/list",(M,H)=>{if(!this._onlisttools)throw Error("No onlisttools handler set");return this._onlisttools(M.params,H)})}assertCapabilityForMethod(Q){switch(Q){case"sampling/createMessage":if(!this._hostCapabilities?.sampling)throw Error(`Host does not support sampling (required for ${Q})`);break}}assertRequestHandlerCapability(Q){switch(Q){case"tools/call":case"tools/list":if(!this._appCapabilities.tools)throw Error(`Client does not support tool capability (required for ${Q})`);return;default:return}}assertNotificationCapability(Q){}async callServerTool(Q,M){if(this._assertInitialized("callServerTool"),typeof Q==="string")throw Error(`callServerTool() expects an object as its first argument, but received a string ("${Q}"). Did you mean: callServerTool({ name: "${Q}", arguments: { ... } })?`);return await this.request({method:"tools/call",params:Q},{onprogress:()=>{},resetTimeoutOnProgress:!0,...M})}async readServerResource(Q,M){return this._assertInitialized("readServerResource"),await this.request({method:"resources/read",params:Q},M)}async listServerResources(Q,M){return this._assertInitialized("listServerResources"),await this.request({method:"resources/list",params:Q},M)}async createSamplingMessage(Q,M){return this._assertInitialized("createSamplingMessage"),await this.request({method:"sampling/createMessage",params:Q},M)}sendMessage(Q,M){return this._assertInitialized("sendMessage"),this.request({method:"ui/message",params:Q},qJ,M)}sendLog(Q){return this.notification({method:"notifications/message",params:Q})}updateModelContext(Q,M){return this._assertInitialized("updateModelContext"),this.request({method:"ui/update-model-context",params:Q},p1,M)}async setViewState(Q,M){if(this._assertInitialized("setViewState"),!this._hostCapabilities?.viewState)throw Error("Host does not support saving view state (required for ui/set-view-state)");if(this._hostCapabilities.viewState.readOnly)throw Error("View state is read-only");let H=++this._viewStateSaves,w=JSON.parse(JSON.stringify(Q)),W=await this.request({method:"ui/set-view-state",params:{state:w}},SJ,M);if(H<this._lastStoredViewStateSave)return W;return this._lastStoredViewStateSave=H,this._hostContext={...this._hostContext,viewState:w},W}openLink(Q,M){return this._assertInitialized("openLink"),this.request({method:"ui/open-link",params:Q},IJ,M)}sendOpenLink=this.openLink;downloadFile(Q,M){return this._assertInitialized("downloadFile"),this.request({method:"ui/download-file",params:Q},EJ,M)}requestTeardown(Q={}){return this.notification({method:"ui/notifications/request-teardown",params:Q})}requestDisplayMode(Q,M){return this._assertInitialized("requestDisplayMode"),this.request({method:"ui/request-display-mode",params:Q},jJ,M)}sendSizeChanged(Q){return this.notification({method:"ui/notifications/size-changed",params:Q})}setupSizeChangedNotifications(){let Q=!1,M=0,H=0,w=()=>{if(Q)return;Q=!0,requestAnimationFrame(()=>{Q=!1;let b=document.documentElement,L=b.style.height;b.style.height="max-content";let Y=Math.ceil(b.getBoundingClientRect().height);b.style.height=L;let J=Math.ceil(window.innerWidth);if(J!==M||Y!==H)M=J,H=Y,this.sendSizeChanged({width:J,height:Y})})};w();let W=new ResizeObserver(w);return W.observe(document.documentElement),W.observe(document.body),()=>W.disconnect()}async connect(Q=new KG(window.parent,window.parent),M){if(this.transport)throw Error("App is already connected. Call close() before connecting again.");if(this._initializedSent=!1,this.options?.webMcpBridge!==!1&&(this._toolHandlersInitialized||!(this.oncalltool||this.onlisttools))){let H=SW();if((H?await q8(H).catch(()=>[]):[]).some((w)=>F8(w))){if(!this._appCapabilities.tools)this.registerAppCapabilities({tools:{listChanged:!0}});this.ensureToolHandlersInitialized()}}try{await super.connect(Q);let H=await this.request({method:"ui/initialize",params:{appCapabilities:this._appCapabilities,appInfo:this._appInfo,protocolVersion:GJ}},xJ,M);if(H===void 0)throw Error(`Server sent invalid initialize result: ${H}`);this._hostCapabilities=H.hostCapabilities,this._hostInfo=H.hostInfo,this._hostContext=H.hostContext,await this.notification({method:"ui/notifications/initialized"}),this._initializedSent=!0,this.watchWebMcpToolChanges();for(let w of Object.keys(this._registeredTools))this.syncWebMcpMirror(w);if(this.options?.autoResize)this.setupSizeChangedNotifications()}catch(H){throw this.close(),H}}}var Q1 = new _W({ name: "Color Tags", version: "1.3.0" }, {});
+var a = {
+  connected: true,
+  connectionNote: "",
+  syncTitleDot: true,
+  syncTitleTags: false,
+  palette: [
+    { key: "red", dot: "🔴", hex: "#e5484d", name: "红", label: "" },
+    { key: "orange", dot: "🟠", hex: "#f76b15", name: "橙", label: "" },
+    { key: "yellow", dot: "🟡", hex: "#e5a000", name: "黄", label: "" },
+    { key: "green", dot: "🟢", hex: "#30a46c", name: "绿", label: "" },
+    { key: "blue", dot: "🔵", hex: "#0090ff", name: "蓝", label: "" },
+    { key: "purple", dot: "🟣", hex: "#8e4ec6", name: "紫", label: "" },
+    { key: "gray", dot: "⚪", hex: "#8d8d98", name: "灰", label: "" }
+  ],
+  counts: { all: 0, tagged: 0, untagged: 0 },
+  conversations: [],
+  allConversationsCount: 0
+};
 
-      ${H?`<input class="ct-title-input" id="ct-title-${Q.id}" value="${BQ(Q.title)}" />`:`<span class="ct-title" data-dbl-edit="${Q.id}" title="${BQ(Q.title)}">${BQ(Q.title)}</span>`}
+var gQ = "grouped";
+var s1 = "";
+var FH = "";
+var jW = "";
+var z1 = null;
+var a1 = null;
+var editChipColorKey = null;
+var editGroupColorKey = null;
+var qH = false;
+var vW = false;
+var RW = new Set();
+var ZW = "";
+var S8 = null;
 
-      ${Q.pinned?`<span class="ct-pin-mark" title="已置顶">${cQ.pinFilled}</span>`:""}
+var cQ = {
+  search: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.8"/><path d="M10.8 10.8L14 14"/></svg>',
+  refresh: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7"/><path d="M13.5 2.5v2.6h-2.6"/></svg>',
+  sliders: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.4" fill="var(--ct-bg)"/><circle cx="10.5" cy="8" r="1.4" fill="var(--ct-bg)"/><circle cx="6.5" cy="11.5" r="1.4" fill="var(--ct-bg)"/></svg>',
+  pin: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 2.5l3.7 3.7-2.1 2.1.6 3.2-3.5-3.5-4.3 4.3"/><path d="M7.5 4.2L9.8 2.5"/><path d="M4 8.5l3.5 3.5"/></svg>',
+  pinFilled: '<svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M9.9 2.1a.8.8 0 0 1 1.1 0l2.9 2.9a.8.8 0 0 1 0 1.1L12 8l.6 2.9a.7.7 0 0 1-1.2.6L8.7 8.8l-4.4 4.4a.6.6 0 1 1-.9-.9l4.4-4.4-2.7-2.7a.7.7 0 0 1 .6-1.2L8.6 4.6l1.3-2.5z"/></svg>',
+  tag: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8.3V3.5a1 1 0 0 1 1-1h4.8l5.2 5.2a1 1 0 0 1 0 1.4l-3.8 3.8a1 1 0 0 1-1.4 0L2.5 8.3z"/><circle cx="5.5" cy="5.5" r="0.9" fill="currentColor"/></svg>',
+  edit: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.2 2.5l2.3 2.3-7.8 7.8H3.4v-2.3l7.8-7.8z"/></svg>',
+  archive: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="2.6" rx="0.6"/><path d="M3.2 5.6v6.8a1 1 0 0 0 1 1h7.6a1 1 0 0 0 1-1V5.6"/><path d="M6.5 8.5h3"/></svg>',
+  chevron: '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.5L7.5 6 4 9.5"/></svg>'
+};
 
-      ${M&&Q.colorLabel?`<span class="ct-status-pill" style="--c:${Q.hex}">${BQ(Q.colorLabel)}</span>`:""}
+function T1(msg) {
+  ZW = msg;
+  const el = document.getElementById("ct-toast");
+  if (el) {
+    el.textContent = ZW;
+    el.className = ZW ? "ct-toast is-visible" : "ct-toast";
+  }
+  if (S8) window.clearTimeout(S8);
+  S8 = window.setTimeout(() => {
+    ZW = "";
+    const node = document.getElementById("ct-toast");
+    if (node) node.className = "ct-toast";
+  }, 1600);
+}
 
-      ${Q.tags.map((W)=>`<span class="ct-tag">${BQ(W)}<button class="ct-tag-x" data-rm-tag="${BQ(W)}" data-conv-id="${Q.id}" title="移除">×</button></span>`).join("")}
+function cJ(iso) {
+  if (!iso) return "";
+  const dt = new Date(iso);
+  const diff = Date.now() - dt.getTime();
+  if (Number.isNaN(diff)) return "";
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "刚刚";
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  if (days === 1) return "昨天";
+  if (days < 7) return `${days}d`;
+  return `${dt.getMonth() + 1}/${dt.getDate()}`;
+}
 
-      ${w?`<input class="ct-tag-input" id="ct-tag-${Q.id}" placeholder="输入标签…" />`:""}
+function BQ(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function e1(payload) {
+  if (!payload) return;
+  const board = payload.board ? payload.board : payload;
+  if (Array.isArray(board.conversations)) {
+    a = board;
+    JQ();
+  }
+}
+
+async function gW() {
+  try {
+    const res = await Q1.callServerTool({
+      name: "list_color_tags",
+      arguments: { includeArchived: gQ === "archived" }
+    });
+    e1(res.structuredContent);
+  } catch (err) {
+    T1(`刷新失败：${err?.message || err}`);
+  }
+}
+
+function VG() {
+  const counts = { all: 0, tagged: 0, untagged: 0 };
+  for (const p of a.palette) counts[p.key] = 0;
+  for (const item of a.conversations) {
+    if (item.archived && gQ !== "archived") continue;
+    counts.all++;
+    if (item.color && counts[item.color] !== undefined) {
+      counts[item.color]++;
+      counts.tagged++;
+    } else {
+      counts.untagged++;
+    }
+  }
+  a.counts = counts;
+}
+
+async function saveSinglePaletteLabel(colorKey, nextRaw) {
+  const clean = String(nextRaw ?? "").trim();
+  const target = a.palette.find((p) => p.key === colorKey);
+  const prev = target ? (target.label || "") : "";
+  if (target) target.label = clean;
+  for (const conv of a.conversations) {
+    if (conv.color === colorKey) conv.colorLabel = clean;
+  }
+  JQ();
+  if (clean === prev) return;
+  try {
+    const res = await Q1.callServerTool({
+      name: "configure_color_palette",
+      arguments: { labels: { [colorKey]: clean } }
+    });
+    e1(res.structuredContent);
+    T1(clean ? `已命名：${clean}` : "已清除标签名");
+  } catch (err) {
+    T1(`保存失败：${err?.message || err}`);
+    await gW();
+  }
+}
+
+async function c0(convId, patch) {
+  const idx = a.conversations.findIndex((c) => c.id === convId);
+  if (idx >= 0) {
+    const copy = { ...a.conversations[idx] };
+    if (patch.color !== undefined) {
+      const key = patch.color === "none" ? "" : patch.color;
+      const sw = a.palette.find((p) => p.key === key);
+      copy.color = key;
+      copy.dot = sw?.dot || "";
+      copy.hex = sw?.hex || "";
+      copy.colorName = sw?.name || "";
+      copy.colorLabel = sw?.label || "";
+    }
+    if (patch.title !== undefined) copy.title = patch.title;
+    if (patch.pinned !== undefined) copy.pinned = patch.pinned;
+    if (patch.archived !== undefined) copy.archived = patch.archived;
+    if (patch.addTag) copy.tags = Array.from(new Set([...copy.tags, patch.addTag]));
+    if (patch.removeTag) copy.tags = copy.tags.filter((t) => t !== patch.removeTag);
+    a.conversations[idx] = copy;
+    VG();
+    JQ();
+  }
+  try {
+    const res = await Q1.callServerTool({
+      name: "set_color_tag",
+      arguments: { conversationId: convId, includeArchived: gQ === "archived", ...patch }
+    });
+    e1(res.structuredContent);
+  } catch (err) {
+    T1(`保存失败：${err?.message || err}`);
+    await gW();
+  }
+}
+
+function uJ() {
+  return a.conversations.filter((item) => {
+    if (gQ === "archived") {
+      if (!item.archived) return false;
+    } else if (item.archived) {
+      return false;
+    }
+    if (s1 === "__untagged__") {
+      if (item.color) return false;
+    } else if (s1 && item.color !== s1) {
+      return false;
+    }
+    if (FH && !item.tags.includes(FH)) return false;
+    if (jW) {
+      const q = jW.toLowerCase();
+      if (!`${item.title} ${item.tags.join(" ")} ${item.colorLabel}`.toLowerCase().includes(q)) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+function lJ() {
+  const map = new Map();
+  for (const item of a.conversations) {
+    if (item.archived && gQ !== "archived") continue;
+    for (const t of item.tags) map.set(t, (map.get(t) || 0) + 1);
+  }
+  return [...map.entries()].sort((x, y) => y[1] - x[1]).map(([t]) => t);
+}
+
+function C8(item, showPill) {
+  const editingTitle = z1 === item.id;
+  const editingTag = a1 === item.id;
+  return `
+    <div class="ct-row" data-row-id="${item.id}">
+      <span class="ct-lead-dot ${item.hex ? "is-colored" : "is-blank"}" style="${item.hex ? `--dot:${item.hex}` : ""}" title="${BQ(item.colorLabel || item.colorName || "无颜色")}"></span>
+
+      ${editingTitle
+        ? `<input class="ct-title-input" id="ct-title-${item.id}" value="${BQ(item.title)}" />`
+        : `<span class="ct-title" data-dbl-edit="${item.id}" title="${BQ(item.title)}">${BQ(item.title)}</span>`}
+
+      ${item.pinned ? `<span class="ct-pin-mark" title="已置顶">${cQ.pinFilled}</span>` : ""}
+
+      ${showPill && item.colorLabel ? `<span class="ct-status-pill" style="--c:${item.hex}">${BQ(item.colorLabel)}</span>` : ""}
+
+      ${item.tags.map((t) => `<span class="ct-tag">${BQ(t)}<button class="ct-tag-x" data-rm-tag="${BQ(t)}" data-conv-id="${item.id}" title="移除">×</button></span>`).join("")}
+
+      ${editingTag ? `<input class="ct-tag-input" id="ct-tag-${item.id}" placeholder="输入标签…" />` : ""}
 
       <div class="ct-hover-tools">
         <div class="ct-quick-dots" role="group" aria-label="标记颜色">
-          ${a.palette.map((W)=>{let b=Q.color===W.key,L=W.label||W.name||W.key;return`<button class="ct-qdot ${b?"is-active":""}" style="--dot:${W.hex}" data-set-color="${b?"none":W.key}" data-conv-id="${Q.id}" title="${b?`取消${BQ(L)}`:BQ(L)}"></button>`}).join("")}
+          ${a.palette.map((p) => {
+            const active = item.color === p.key;
+            const title = p.label || p.name || p.key;
+            return `<button class="ct-qdot ${active ? "is-active" : ""}" style="--dot:${p.hex}" data-set-color="${active ? "none" : p.key}" data-conv-id="${item.id}" title="${active ? `取消${BQ(title)}` : BQ(title)}"></button>`;
+          }).join("")}
         </div>
-        <button class="ct-tool-btn" data-open-tag="${Q.id}" title="加标签">${cQ.tag}</button>
-        <button class="ct-tool-btn" data-edit-title="${Q.id}" title="重命名">${cQ.edit}</button>
-        <button class="ct-tool-btn ${Q.pinned?"is-on":""}" data-toggle-pin="${Q.id}" title="${Q.pinned?"取消置顶":"置顶"}">${cQ.pin}</button>
-        <button class="ct-tool-btn ${Q.archived?"is-on":""}" data-toggle-archive="${Q.id}" title="${Q.archived?"移出归档":"归档"}">${cQ.archive}</button>
+        <button class="ct-tool-btn" data-open-tag="${item.id}" title="加标签">${cQ.tag}</button>
+        <button class="ct-tool-btn" data-edit-title="${item.id}" title="重命名">${cQ.edit}</button>
+        <button class="ct-tool-btn ${item.pinned ? "is-on" : ""}" data-toggle-pin="${item.id}" title="${item.pinned ? "取消置顶" : "置顶"}">${cQ.pin}</button>
+        <button class="ct-tool-btn ${item.archived ? "is-on" : ""}" data-toggle-archive="${item.id}" title="${item.archived ? "移出归档" : "归档"}">${cQ.archive}</button>
       </div>
 
-      <span class="ct-time">${cJ(Q.updateTime)}</span>
+      <span class="ct-time">${cJ(item.updateTime)}</span>
     </div>
-  `}function iJ(Q){let M=[];for(let H of a.palette){let w=Q.filter((L)=>L.color===H.key);if(w.length===0)continue;let W=RW.has(H.key),b=H.label||H.name||H.key;M.push(`
-      <section class="ct-group">
-        <button class="ct-group-head ${W?"is-collapsed":""}" data-toggle-group="${H.key}">
-          <span class="ct-chev">${cQ.chevron}</span>
-          <span class="ct-lead-dot is-colored" style="--dot:${H.hex}"></span>
-          <span class="ct-group-name">${BQ(b)}</span>
-          <span class="ct-group-count">${w.length}</span>
-        </button>
-        ${W?"":`<div class="ct-rows">${w.map((L)=>C8(L,!1)).join("")}</div>`}
-      </section>
-    `)}if(!s1){let H=Q.filter((w)=>!w.color);if(H.length>0)M.push(`
+  `;
+}
+
+function iJ(list) {
+  const sections = [];
+  if (s1 !== "__untagged__") {
+    for (const p of a.palette) {
+      const items = list.filter((c) => c.color === p.key);
+      if (items.length === 0) continue;
+      const collapsed = RW.has(p.key);
+      const disp = p.label || p.name || p.key;
+      const isEditingGroup = editGroupColorKey === p.key;
+      sections.push(`
         <section class="ct-group">
-          <button class="ct-group-head ${vW?"is-collapsed":""}" data-toggle-untagged="1">
+          ${isEditingGroup
+            ? `<div class="ct-group-head ct-group-edit-wrap ${collapsed ? "is-collapsed" : ""}">
+                <span class="ct-chev">${cQ.chevron}</span>
+                <span class="ct-lead-dot is-colored" style="--dot:${p.hex}"></span>
+                <input id="ct-group-rename-input" class="ct-chip-input ct-group-input" type="text" value="${BQ(p.label)}" placeholder="${BQ(p.name)} · 输入标签名" />
+                <span class="ct-group-count">${items.length}</span>
+              </div>`
+            : `<button class="ct-group-head ${collapsed ? "is-collapsed" : ""}" data-toggle-group="${p.key}" data-group-color="${p.key}" title="左键折叠 · 右键命名标签">
+                <span class="ct-chev">${cQ.chevron}</span>
+                <span class="ct-lead-dot is-colored" style="--dot:${p.hex}"></span>
+                <span class="ct-group-name">${BQ(disp)}</span>
+                <span class="ct-group-count">${items.length}</span>
+              </button>`}
+          ${collapsed ? "" : `<div class="ct-rows">${items.map((c) => C8(c, false)).join("")}</div>`}
+        </section>
+      `);
+    }
+  }
+  if (!s1 || s1 === "__untagged__") {
+    const untagged = list.filter((c) => !c.color);
+    if (untagged.length > 0) {
+      sections.push(`
+        <section class="ct-group">
+          <button class="ct-group-head ${vW ? "is-collapsed" : ""}" data-toggle-untagged="1">
             <span class="ct-chev">${cQ.chevron}</span>
             <span class="ct-lead-dot is-blank"></span>
             <span class="ct-group-name is-muted">未标色</span>
-            <span class="ct-group-count">${H.length}</span>
+            <span class="ct-group-count">${untagged.length}</span>
           </button>
-          ${vW?"":`<div class="ct-rows">${H.map((w)=>C8(w,!1)).join("")}</div>`}
+          ${vW ? "" : `<div class="ct-rows">${untagged.map((c) => C8(c, false)).join("")}</div>`}
         </section>
-      `)}return M.length?M.join(""):'<div class="ct-blank">没有匹配的会话</div>'}function JQ(){let Q=document.getElementById("app");if(!Q)return;VG();let M=uJ(),H=lJ();Q.innerHTML=`
+      `);
+    }
+  }
+  return sections.length ? sections.join("") : '<div class="ct-blank">没有匹配的会话</div>';
+}
+
+function JQ() {
+  const root = document.getElementById("app");
+  if (!root) return;
+  VG();
+  const filtered = uJ();
+  const allTags = lJ();
+  const untaggedCount = a.counts.untagged ?? 0;
+
+  root.innerHTML = `
     <header class="ct-topbar">
       <div class="ct-toolbar">
         <div class="ct-search-wrap">
@@ -658,58 +951,334 @@ container holding the app. Specify either width or maxWidth, and either height o
         </div>
 
         <div class="ct-seg">
-          <button class="ct-seg-btn ${gQ==="grouped"?"is-active":""}" data-view="grouped">分组</button>
-          <button class="ct-seg-btn ${gQ==="list"?"is-active":""}" data-view="list">列表</button>
-          <button class="ct-seg-btn ${gQ==="archived"?"is-active":""}" data-view="archived">归档</button>
+          <button class="ct-seg-btn ${gQ === "grouped" ? "is-active" : ""}" data-view="grouped">分组</button>
+          <button class="ct-seg-btn ${gQ === "list" ? "is-active" : ""}" data-view="list">列表</button>
+          <button class="ct-seg-btn ${gQ === "archived" ? "is-active" : ""}" data-view="archived">归档</button>
         </div>
 
-        <button class="ct-icon-action ${qH?"is-active":""}" data-action="settings" title="自定义颜色名与左侧栏同步">${cQ.sliders}</button>
+        <button class="ct-icon-action ${qH ? "is-active" : ""}" data-action="settings" title="批量设置与左侧栏同步">${cQ.sliders}</button>
         <button class="ct-icon-action" data-action="refresh" title="刷新">${cQ.refresh}</button>
       </div>
 
       <div class="ct-filter-strip">
-        <button class="ct-fchip ${s1===""?"is-active":""}" data-filter-color="">
+        <button class="ct-fchip ${s1 === "" ? "is-active" : ""}" data-filter-color="">
           <span>全部</span>
-          <span class="ct-fcnt">${a.counts.all??0}</span>
+          <span class="ct-fcnt">${a.counts.all ?? 0}</span>
         </button>
-        ${a.palette.map((L)=>{let Y=a.counts[L.key]??0,J=s1===L.key,$=L.label||L.name||L.key;return`
-            <button class="ct-fchip ${J?"is-active":""} ${Y===0&&!J?"is-zero":""}" data-filter-color="${L.key}" style="--c:${L.hex}" title="${BQ($)}">
-              <span class="ct-lead-dot is-colored" style="--dot:${L.hex}"></span>
-              ${L.label?`<span>${BQ(L.label)}</span>`:""}
-              ${Y>0?`<span class="ct-fcnt">${Y}</span>`:""}
-            </button>`}).join("")}
 
-        ${H.map((L)=>`<button class="ct-ftag ${FH===L?"is-active":""}" data-filter-tag="${BQ(L)}">${BQ(L)}</button>`).join("")}
+        ${a.palette.map((p) => {
+          const cnt = a.counts[p.key] ?? 0;
+          const active = s1 === p.key;
+          const disp = p.label || p.name || p.key;
+          if (editChipColorKey === p.key) {
+            return `
+              <span class="ct-fchip is-active is-editing" style="--c:${p.hex}">
+                <span class="ct-lead-dot is-colored" style="--dot:${p.hex}"></span>
+                <input id="ct-chip-rename-input" class="ct-chip-input" type="text" value="${BQ(p.label)}" placeholder="${BQ(p.name)} · 回车保存" />
+              </span>`;
+          }
+          return `
+            <button class="ct-fchip ${active ? "is-active" : ""} ${cnt === 0 && !active ? "is-zero" : ""}" data-filter-color="${p.key}" data-color-chip="${p.key}" style="--c:${p.hex}" title="${BQ(disp)}（右键直接命名）">
+              <span class="ct-lead-dot is-colored" style="--dot:${p.hex}"></span>
+              ${p.label ? `<span>${BQ(p.label)}</span>` : ""}
+              ${cnt > 0 ? `<span class="ct-fcnt">${cnt}</span>` : ""}
+            </button>`;
+        }).join("")}
+
+        <button class="ct-fchip ${s1 === "__untagged__" ? "is-active" : ""} ${untaggedCount === 0 && s1 !== "__untagged__" ? "is-zero" : ""}" data-filter-color="__untagged__" title="仅看未标色会话">
+          <span class="ct-lead-dot is-blank"></span>
+          <span>未标色</span>
+          ${untaggedCount > 0 ? `<span class="ct-fcnt">${untaggedCount}</span>` : ""}
+        </button>
+
+        ${allTags.map((t) => `<button class="ct-ftag ${FH === t ? "is-active" : ""}" data-filter-tag="${BQ(t)}">${BQ(t)}</button>`).join("")}
       </div>
 
-      ${qH?`<div class="ct-settings">
-              <div class="ct-settings-grid">
-                ${a.palette.map((L)=>`
-                  <label class="ct-sfield">
-                    <span class="ct-lead-dot is-colored" style="--dot:${L.hex}"></span>
-                    <input class="ct-sinput" data-palette-key="${L.key}" placeholder="${BQ(L.name||L.key)}（可自定义名称）" value="${BQ(L.label)}" />
-                  </label>`).join("")}
-              </div>
-              <div class="ct-settings-foot">
-                <div class="ct-checks">
-                  <label class="ct-check">
-                    <input type="checkbox" id="ct-sync-dot" ${a.syncTitleDot?"checked":""} />
-                    <span>同步圆点到左侧会话标题</span>
-                  </label>
-                  <label class="ct-check">
-                    <input type="checkbox" id="ct-sync-tags" ${a.syncTitleTags?"checked":""} />
-                    <span>同步 [标签] 到左侧会话标题</span>
-                  </label>
-                </div>
-                <button class="ct-save-btn" data-action="save-palette">保存</button>
-              </div>
-            </div>`:""}
+      ${qH ? `
+        <div class="ct-settings">
+          <div class="ct-settings-grid">
+            ${a.palette.map((p) => `
+              <label class="ct-sfield">
+                <span class="ct-lead-dot is-colored" style="--dot:${p.hex}"></span>
+                <input class="ct-sinput" data-palette-key="${p.key}" placeholder="${BQ(p.name || p.key)}（可自定义名称）" value="${BQ(p.label)}" />
+              </label>`).join("")}
+          </div>
+          <div class="ct-settings-foot">
+            <div class="ct-checks">
+              <label class="ct-check">
+                <input type="checkbox" id="ct-sync-dot" ${a.syncTitleDot ? "checked" : ""} />
+                <span>同步圆点到左侧会话标题</span>
+              </label>
+              <label class="ct-check">
+                <input type="checkbox" id="ct-sync-tags" ${a.syncTitleTags ? "checked" : ""} />
+                <span>同步 [标签] 到左侧会话标题</span>
+              </label>
+            </div>
+            <button class="ct-save-btn" data-action="save-palette">保存</button>
+          </div>
+        </div>` : ""}
     </header>
 
     <main class="ct-body">
-      ${gQ==="grouped"?iJ(M):M.length?`<div class="ct-rows">${M.map((L)=>C8(L,!0)).join("")}</div>`:'<div class="ct-blank">没有匹配的会话</div>'}
+      ${gQ === "grouped"
+        ? iJ(filtered)
+        : filtered.length
+          ? `<div class="ct-rows">${filtered.map((c) => C8(c, true)).join("")}</div>`
+          : '<div class="ct-blank">没有匹配的会话</div>'}
     </main>
-  `;let w=document.getElementById("ct-search");if(w)w.oninput=()=>{let L=w.selectionStart||0;jW=w.value,JQ();let Y=document.getElementById("ct-search");if(Y)Y.focus(),Y.setSelectionRange(L,L)};let W=document.getElementById("ct-sync-dot");if(W)W.onchange=async()=>{let L=W.checked;a.syncTitleDot=L;try{let Y=await Q1.callServerTool({name:"configure_color_palette",arguments:{syncTitleDot:L}});e1(Y.structuredContent),T1(L?"已开启左侧标题圆点":"已移除左侧标题圆点")}catch(Y){T1(`失败：${Y?.message||Y}`)}};let b=document.getElementById("ct-sync-tags");if(b)b.onchange=async()=>{let L=b.checked;a.syncTitleTags=L;try{let Y=await Q1.callServerTool({name:"configure_color_palette",arguments:{syncTitleTags:L}});e1(Y.structuredContent),T1(L?"已同步 [标签] 到左侧标题":"已从左侧标题移除 [标签]")}catch(Y){T1(`失败：${Y?.message||Y}`)}};if(z1){let L=document.getElementById(`ct-title-${z1}`);if(L){L.focus(),L.select();let Y=!1,J=()=>{if(Y)return;Y=!0;let $=z1,D=L.value.trim();if(z1=null,D)c0($,{title:D});else JQ()};L.onkeydown=($)=>{if($.key==="Enter")J();if($.key==="Escape")Y=!0,z1=null,JQ()},L.onblur=J}}if(a1){let L=document.getElementById(`ct-tag-${a1}`);if(L){L.focus();let Y=!1,J=()=>{if(Y)return;Y=!0;let $=a1,D=L.value.trim().replace(/^#/,"");if(a1=null,D)c0($,{addTag:D});else JQ()};L.onkeydown=($)=>{if($.key==="Enter")J();if($.key==="Escape")Y=!0,a1=null,JQ()},L.onblur=J}}}document.addEventListener("dblclick",(Q)=>{let M=Q.target?.closest("[data-dbl-edit]");if(!M)return;z1=M.dataset.dblEdit||null,JQ()});document.addEventListener("click",async(Q)=>{let M=Q.target?.closest("button");if(!M)return;let H=M.dataset.action;if(H==="refresh"){await gW(),T1("已同步");return}if(H==="settings"){qH=!qH,JQ();return}if(H==="save-palette"){let w=document.querySelectorAll("[data-palette-key]"),W={};w.forEach((L)=>{let Y=L.dataset.paletteKey;if(Y!==void 0)W[Y]=L.value.trim()}),qH=!1;let b=await Q1.callServerTool({name:"configure_color_palette",arguments:{labels:W}});e1(b.structuredContent),T1("已保存");return}if(M.dataset.view){let w=M.dataset.view,W=gQ==="archived"!==(w==="archived");if(gQ=w,JQ(),W)await gW();return}if(M.dataset.toggleGroup){let w=M.dataset.toggleGroup;if(RW.has(w))RW.delete(w);else RW.add(w);JQ();return}if(M.dataset.toggleUntagged){vW=!vW,JQ();return}if(M.dataset.filterColor!==void 0){let w=M.dataset.filterColor;s1=s1===w?"":w,JQ();return}if(M.dataset.filterTag!==void 0){let w=M.dataset.filterTag;FH=FH===w?"":w,JQ();return}if(M.dataset.setColor&&M.dataset.convId){await c0(M.dataset.convId,{color:M.dataset.setColor});return}if(M.dataset.editTitle){z1=M.dataset.editTitle,JQ();return}if(M.dataset.openTag){a1=M.dataset.openTag,JQ();return}if(M.dataset.rmTag&&M.dataset.convId){await c0(M.dataset.convId,{removeTag:M.dataset.rmTag});return}if(M.dataset.togglePin){let w=a.conversations.find((W)=>W.id===M.dataset.togglePin);if(w)await c0(w.id,{pinned:!w.pinned});return}if(M.dataset.toggleArchive){let w=a.conversations.find((W)=>W.id===M.dataset.toggleArchive);if(w)await c0(w.id,{archived:!w.archived});return}});window.__ctPreview=(Q,M="light")=>{CW(M),e1(Q)};Q1.ontoolresult=(Q)=>{e1(Q.structuredContent)};Q1.onhostcontextchanged=(Q)=>{if(Q.theme)CW(Q.theme);if(Q.styles?.variables)P8(Q.styles.variables)};(async()=>{JQ();try{await Q1.connect();let Q=Q1.getHostContext();if(Q?.theme)CW(Q.theme);if(Q?.styles?.variables)P8(Q.styles.variables);if(a.conversations.length===0)await gW()}catch{}})();
+  `;
+
+  const searchEl = document.getElementById("ct-search");
+  if (searchEl) {
+    searchEl.oninput = () => {
+      const caret = searchEl.selectionStart || 0;
+      jW = searchEl.value;
+      JQ();
+      const next = document.getElementById("ct-search");
+      if (next) {
+        next.focus();
+        next.setSelectionRange(caret, caret);
+      }
+    };
+  }
+
+  const syncDotEl = document.getElementById("ct-sync-dot");
+  if (syncDotEl) {
+    syncDotEl.onchange = async () => {
+      const on = syncDotEl.checked;
+      a.syncTitleDot = on;
+      try {
+        const res = await Q1.callServerTool({ name: "configure_color_palette", arguments: { syncTitleDot: on } });
+        e1(res.structuredContent);
+        T1(on ? "已开启左侧标题圆点" : "已移除左侧标题圆点");
+      } catch (err) {
+        T1(`失败：${err?.message || err}`);
+      }
+    };
+  }
+
+  const syncTagsEl = document.getElementById("ct-sync-tags");
+  if (syncTagsEl) {
+    syncTagsEl.onchange = async () => {
+      const on = syncTagsEl.checked;
+      a.syncTitleTags = on;
+      try {
+        const res = await Q1.callServerTool({ name: "configure_color_palette", arguments: { syncTitleTags: on } });
+        e1(res.structuredContent);
+        T1(on ? "已同步 [标签] 到左侧标题" : "已从左侧标题移除 [标签]");
+      } catch (err) {
+        T1(`失败：${err?.message || err}`);
+      }
+    };
+  }
+
+  if (editChipColorKey) {
+    const inp = document.getElementById("ct-chip-rename-input");
+    if (inp) {
+      inp.focus();
+      inp.select();
+      let done = false;
+      const commit = () => {
+        if (done) return;
+        done = true;
+        const key = editChipColorKey;
+        const val = inp.value;
+        editChipColorKey = null;
+        saveSinglePaletteLabel(key, val);
+      };
+      inp.onkeydown = (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Enter") { e.preventDefault(); commit(); }
+        if (e.key === "Escape") { e.preventDefault(); done = true; editChipColorKey = null; JQ(); }
+      };
+      inp.onblur = commit;
+    }
+  }
+
+  if (editGroupColorKey) {
+    const inp = document.getElementById("ct-group-rename-input");
+    if (inp) {
+      inp.focus();
+      inp.select();
+      let done = false;
+      const commit = () => {
+        if (done) return;
+        done = true;
+        const key = editGroupColorKey;
+        const val = inp.value;
+        editGroupColorKey = null;
+        saveSinglePaletteLabel(key, val);
+      };
+      inp.onkeydown = (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Enter") { e.preventDefault(); commit(); }
+        if (e.key === "Escape") { e.preventDefault(); done = true; editGroupColorKey = null; JQ(); }
+      };
+      inp.onblur = commit;
+    }
+  }
+
+  if (z1) {
+    const inp = document.getElementById(`ct-title-${z1}`);
+    if (inp) {
+      inp.focus();
+      inp.select();
+      let done = false;
+      const commit = () => {
+        if (done) return;
+        done = true;
+        const id = z1;
+        const val = inp.value.trim();
+        z1 = null;
+        if (val) c0(id, { title: val });
+        else JQ();
+      };
+      inp.onkeydown = (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Enter") commit();
+        if (e.key === "Escape") { done = true; z1 = null; JQ(); }
+      };
+      inp.onblur = commit;
+    }
+  }
+
+  if (a1) {
+    const inp = document.getElementById(`ct-tag-${a1}`);
+    if (inp) {
+      inp.focus();
+      let done = false;
+      const commit = () => {
+        if (done) return;
+        done = true;
+        const id = a1;
+        const val = inp.value.trim().replace(/^#/, "");
+        a1 = null;
+        if (val) c0(id, { addTag: val });
+        else JQ();
+      };
+      inp.onkeydown = (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Enter") commit();
+        if (e.key === "Escape") { done = true; a1 = null; JQ(); }
+      };
+      inp.onblur = commit;
+    }
+  }
+}
+
+// Right-click on top color filter chip OR color group header -> inline rename immediately
+document.addEventListener("contextmenu", (e) => {
+  const chip = e.target?.closest("[data-color-chip]");
+  if (chip && chip.dataset.colorChip) {
+    e.preventDefault();
+    e.stopPropagation();
+    editGroupColorKey = null;
+    editChipColorKey = chip.dataset.colorChip;
+    JQ();
+    return;
+  }
+  const grp = e.target?.closest("[data-group-color]");
+  if (grp && grp.dataset.groupColor) {
+    e.preventDefault();
+    e.stopPropagation();
+    editChipColorKey = null;
+    editGroupColorKey = grp.dataset.groupColor;
+    JQ();
+  }
+});
+
+document.addEventListener("dblclick", (e) => {
+  const el = e.target?.closest("[data-dbl-edit]");
+  if (!el) return;
+  z1 = el.dataset.dblEdit || null;
+  JQ();
+});
+
+document.addEventListener("click", async (e) => {
+  const btn = e.target?.closest("button");
+  if (!btn) return;
+  const act = btn.dataset.action;
+  if (act === "refresh") { await gW(); T1("已同步"); return; }
+  if (act === "settings") { qH = !qH; JQ(); return; }
+  if (act === "save-palette") {
+    const inputs = document.querySelectorAll("[data-palette-key]");
+    const labels = {};
+    inputs.forEach((inp) => {
+      const k = inp.dataset.paletteKey;
+      if (k !== undefined) labels[k] = inp.value.trim();
+    });
+    qH = false;
+    const res = await Q1.callServerTool({ name: "configure_color_palette", arguments: { labels } });
+    e1(res.structuredContent);
+    T1("已保存");
+    return;
+  }
+  if (btn.dataset.view) {
+    const nextView = btn.dataset.view;
+    const archChanged = (gQ === "archived") !== (nextView === "archived");
+    gQ = nextView;
+    JQ();
+    if (archChanged) await gW();
+    return;
+  }
+  if (btn.dataset.toggleGroup) {
+    const k = btn.dataset.toggleGroup;
+    if (RW.has(k)) RW.delete(k); else RW.add(k);
+    JQ();
+    return;
+  }
+  if (btn.dataset.toggleUntagged) { vW = !vW; JQ(); return; }
+  if (btn.dataset.filterColor !== undefined) {
+    const k = btn.dataset.filterColor;
+    s1 = s1 === k ? "" : k;
+    JQ();
+    return;
+  }
+  if (btn.dataset.filterTag !== undefined) {
+    const t = btn.dataset.filterTag;
+    FH = FH === t ? "" : t;
+    JQ();
+    return;
+  }
+  if (btn.dataset.setColor && btn.dataset.convId) {
+    await c0(btn.dataset.convId, { color: btn.dataset.setColor });
+    return;
+  }
+  if (btn.dataset.editTitle) { z1 = btn.dataset.editTitle; JQ(); return; }
+  if (btn.dataset.openTag) { a1 = btn.dataset.openTag; JQ(); return; }
+  if (btn.dataset.rmTag && btn.dataset.convId) {
+    await c0(btn.dataset.convId, { removeTag: btn.dataset.rmTag });
+    return;
+  }
+  if (btn.dataset.togglePin) {
+    const hit = a.conversations.find((c) => c.id === btn.dataset.togglePin);
+    if (hit) await c0(hit.id, { pinned: !hit.pinned });
+    return;
+  }
+  if (btn.dataset.toggleArchive) {
+    const hit = a.conversations.find((c) => c.id === btn.dataset.toggleArchive);
+    if (hit) await c0(hit.id, { archived: !hit.archived });
+    return;
+  }
+});
+
+window.__ctPreview = (board, theme = "light") => { CW(theme); e1(board); };
+Q1.ontoolresult = (res) => { e1(res.structuredContent); };
+Q1.onhostcontextchanged = (ctx) => {
+  if (ctx.theme) CW(ctx.theme);
+  if (ctx.styles?.variables) P8(ctx.styles.variables);
+};
+
+(async () => {
+  JQ();
+  try {
+    await Q1.connect();
+    const ctx = Q1.getHostContext();
+    if (ctx?.theme) CW(ctx.theme);
+    if (ctx?.styles?.variables) P8(ctx.styles.variables);
+    if (a.conversations.length === 0) await gW();
+  } catch {}
+})();
 </script>
 </body>
 </html>

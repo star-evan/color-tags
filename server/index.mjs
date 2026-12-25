@@ -14,15 +14,13 @@ function parseArg(prefix, fallback) {
   return hit ? hit.slice(prefix.length) : fallback;
 }
 
-const DATA_DIR = parseArg(
-  '--data_dir=',
-  process.env.PLUGIN_DATA || join(homedir(), '.gemini', 'antigravity', 'plugin_data', 'color-tags'),
-);
+const DEFAULT_DATA_DIR = join(homedir(), '.gemini', 'antigravity', 'plugin_data', 'color-tags');
+const DATA_DIR = parseArg('--data_dir=', process.env.PLUGIN_DATA || DEFAULT_DATA_DIR);
 mkdirSync(DATA_DIR, { recursive: true });
 
 const STORE_PATH = join(DATA_DIR, 'store.json');
 const BRIDGE_PATH = join(DATA_DIR, 'ls-bridge.json');
-const FALLBACK_BRIDGE_PATH = join(homedir(), '.gemini', 'antigravity', 'plugin_data', 'color-tags', 'ls-bridge.json');
+const FALLBACK_BRIDGE_PATH = join(DEFAULT_DATA_DIR, 'ls-bridge.json');
 
 // 纯色盘，不预设任何业务含义；用户按需给颜色起名（未起名时仅显示纯色圆点）
 export const DEFAULT_PALETTE = [
@@ -80,6 +78,7 @@ function loadStore() {
     paletteLabels: Object.fromEntries(palette.map((p) => [p.key, p.label])),
     palette,
     items: raw.items && typeof raw.items === 'object' ? raw.items : {},
+    cachedConversations: Array.isArray(raw.cachedConversations) ? raw.cachedConversations : [],
   };
 }
 
@@ -89,6 +88,7 @@ function saveStore(store) {
     syncTitleTags: Boolean(store.syncTitleTags),
     paletteLabels: store.paletteLabels || {},
     items: store.items || {},
+    cachedConversations: Array.isArray(store.cachedConversations) ? store.cachedConversations : [],
   });
 }
 
@@ -102,23 +102,35 @@ function formatNativeTitle(cleanTitle, swatch, tags, store) {
   return parts.join(' ');
 }
 
+function persistBridge(lsAddress, csrfToken) {
+  const payload = { lsAddress, csrfToken, updatedAt: new Date().toISOString() };
+  try { saveJsonAtomic(BRIDGE_PATH, payload); } catch {}
+  if (FALLBACK_BRIDGE_PATH !== BRIDGE_PATH) {
+    try { saveJsonAtomic(FALLBACK_BRIDGE_PATH, payload); } catch {}
+  }
+}
+
 function getLsConnection(override = {}) {
   if (override.lsAddress && override.csrfToken) {
-    saveJsonAtomic(BRIDGE_PATH, { lsAddress: override.lsAddress, csrfToken: override.csrfToken });
+    persistBridge(override.lsAddress, override.csrfToken);
     return { lsAddress: override.lsAddress, csrfToken: override.csrfToken, source: 'arg' };
   }
   if (process.env.ANTIGRAVITY_LS_ADDRESS && process.env.ANTIGRAVITY_CSRF_TOKEN) {
-    saveJsonAtomic(BRIDGE_PATH, {
-      lsAddress: process.env.ANTIGRAVITY_LS_ADDRESS,
-      csrfToken: process.env.ANTIGRAVITY_CSRF_TOKEN,
-    });
+    persistBridge(process.env.ANTIGRAVITY_LS_ADDRESS, process.env.ANTIGRAVITY_CSRF_TOKEN);
     return {
       lsAddress: process.env.ANTIGRAVITY_LS_ADDRESS,
       csrfToken: process.env.ANTIGRAVITY_CSRF_TOKEN,
       source: 'env',
     };
   }
-  const saved = loadJson(BRIDGE_PATH, null) || loadJson(FALLBACK_BRIDGE_PATH, null);
+  const primary = loadJson(BRIDGE_PATH, null);
+  const fallback = FALLBACK_BRIDGE_PATH !== BRIDGE_PATH ? loadJson(FALLBACK_BRIDGE_PATH, null) : null;
+  let saved = primary;
+  if (fallback?.lsAddress && fallback?.csrfToken) {
+    if (!saved?.lsAddress || String(fallback.updatedAt || '') > String(saved.updatedAt || '')) {
+      saved = fallback;
+    }
+  }
   if (saved?.lsAddress && saved?.csrfToken) {
     return { lsAddress: saved.lsAddress, csrfToken: saved.csrfToken, source: 'bridge' };
   }
@@ -149,6 +161,25 @@ async function callConvService(method, body, connOverride = {}) {
   }
 }
 
+async function fetchAllLiveConversations(includeArchived, connOverride = {}) {
+  const all = [];
+  let pageToken = '';
+  for (let page = 0; page < 5; page++) {
+    const reqBody = { pageSize: 100, includeArchived };
+    if (pageToken) reqBody.pageToken = pageToken;
+    const res = await callConvService('ListConversations', reqBody, connOverride);
+    if (!res.ok) {
+      if (page === 0) return res;
+      break;
+    }
+    const chunk = res.data?.conversations || [];
+    all.push(...chunk);
+    pageToken = res.data?.nextPageToken || '';
+    if (!pageToken || chunk.length === 0) break;
+  }
+  return { ok: true, conversations: all };
+}
+
 function resolveColorKey(input, palette) {
   if (!input) return null;
   const norm = String(input).trim().toLowerCase();
@@ -177,42 +208,89 @@ function inferColorFromTitle(title, palette) {
   return '';
 }
 
-async function buildBoardSnapshot(args = {}) {
+export async function buildBoardSnapshot(args = {}) {
   const store = loadStore();
   const paletteByKey = Object.fromEntries(store.palette.map((p) => [p.key, p]));
   const includeArchived = Boolean(args.includeArchived);
-  const lsRes = await callConvService(
-    'ListConversations',
-    { pageSize: 100, includeArchived },
-    { lsAddress: args.lsAddress, csrfToken: args.csrfToken },
-  );
+  const lsRes = await fetchAllLiveConversations(includeArchived, {
+    lsAddress: args.lsAddress,
+    csrfToken: args.csrfToken,
+  });
 
-  const liveList = lsRes.ok ? lsRes.data?.conversations || [] : [];
+  if (lsRes.ok && Array.isArray(lsRes.conversations)) {
+    const nextCacheById = new Map();
+    if (!includeArchived) {
+      for (const c of store.cachedConversations) {
+        if (c?.id && c.archived) nextCacheById.set(c.id, c);
+      }
+    }
+    for (const conv of lsRes.conversations) {
+      if (!conv?.id) continue;
+      const ann = conv.annotations || {};
+      const state = conv.state || {};
+      nextCacheById.set(conv.id, {
+        id: conv.id,
+        rawTitle: ann.title || '',
+        summary: state.summary || '',
+        runState: state.runState || 'RUN_STATE_IDLE',
+        updateTime: state.updateTime || conv.metadata?.createTime || '',
+        projectId: conv.metadata?.projectId || '',
+        pinned: Boolean(ann.pinned),
+        starred: Boolean(ann.starred),
+        archived: Boolean(ann.archived),
+        tags: Array.isArray(ann.tags) ? ann.tags : [],
+      });
+    }
+    store.cachedConversations = [...nextCacheById.values()];
+    saveStore(store);
+  }
+
+  const sourceList = lsRes.ok
+    ? (lsRes.conversations || []).map((conv) => ({
+        id: conv.id,
+        rawTitle: conv.annotations?.title || '',
+        summary: conv.state?.summary || '',
+        runState: conv.state?.runState || 'RUN_STATE_IDLE',
+        updateTime: conv.state?.updateTime || conv.metadata?.createTime || '',
+        projectId: conv.metadata?.projectId || '',
+        pinned: Boolean(conv.annotations?.pinned),
+        starred: Boolean(conv.annotations?.starred),
+        archived: Boolean(conv.annotations?.archived),
+        tags: conv.annotations?.tags || [],
+        live: true,
+      }))
+    : (store.cachedConversations || [])
+        .filter((c) => c?.id && (includeArchived || !c.archived))
+        .map((c) => ({ ...c, live: false }));
+
   const seen = new Set();
   const merged = [];
 
-  for (const conv of liveList) {
+  for (const conv of sourceList) {
     const id = conv.id;
+    if (!id || seen.has(id)) continue;
     seen.add(id);
-    const ann = conv.annotations || {};
-    const state = conv.state || {};
     const local = store.items[id] || {};
-    const rawTitle = ann.title || '';
-    const cleanTitle = compactTitle(rawTitle, state.summary || '', id);
+    const rawTitle = local.title && !conv.live ? local.title : conv.rawTitle || '';
+    const cleanTitle = compactTitle(rawTitle, conv.summary || local.summary || '', id);
     const color = local.color !== undefined ? local.color : inferColorFromTitle(rawTitle, store.palette);
     const swatch = paletteByKey[color] || null;
-    const mergedTags = Array.from(new Set([...(ann.tags || []), ...(local.tags || [])])).filter(Boolean);
+    const mergedTags = Array.from(new Set([...(conv.tags || []), ...(local.tags || [])])).filter(Boolean);
+    const pinned = !conv.live && local.pinned !== undefined ? Boolean(local.pinned) : Boolean(conv.pinned);
+    const starred = !conv.live && local.starred !== undefined ? Boolean(local.starred) : Boolean(conv.starred);
+    const archived = !conv.live && local.archived !== undefined ? Boolean(local.archived) : Boolean(conv.archived);
+    if (!includeArchived && archived) continue;
 
     merged.push({
       id,
       title: cleanTitle,
       hasCustomTitle: Boolean(stripSidebarPrefix(rawTitle)),
-      runState: state.runState || 'RUN_STATE_IDLE',
-      updateTime: state.updateTime || conv.metadata?.createTime || '',
-      projectId: conv.metadata?.projectId || '',
-      pinned: Boolean(ann.pinned),
-      starred: Boolean(ann.starred),
-      archived: Boolean(ann.archived),
+      runState: conv.runState || 'RUN_STATE_IDLE',
+      updateTime: conv.updateTime || local.updatedAt || '',
+      projectId: conv.projectId || '',
+      pinned,
+      starred,
+      archived,
       color: swatch ? swatch.key : '',
       dot: swatch ? swatch.dot : '',
       hex: swatch ? swatch.hex : '',
@@ -220,7 +298,7 @@ async function buildBoardSnapshot(args = {}) {
       colorLabel: swatch ? swatch.label : '',
       tags: mergedTags,
       note: local.note || '',
-      live: true,
+      live: Boolean(conv.live),
     });
   }
 
@@ -254,7 +332,9 @@ async function buildBoardSnapshot(args = {}) {
     return String(b.updateTime).localeCompare(String(a.updateTime));
   });
 
-  const filterColor = args.color ? resolveColorKey(args.color, store.palette) ?? args.color : '';
+  const rawColorArg = args.color ? String(args.color).trim() : '';
+  const filterUntagged = rawColorArg === 'untagged' || rawColorArg === '未标色';
+  const filterColor = !filterUntagged && rawColorArg ? resolveColorKey(rawColorArg, store.palette) ?? rawColorArg : '';
   const filterTag = args.tag ? String(args.tag).trim().toLowerCase() : '';
   const query = args.query ? String(args.query).trim().toLowerCase() : '';
 
@@ -270,6 +350,7 @@ async function buildBoardSnapshot(args = {}) {
   }
 
   const filtered = merged.filter((item) => {
+    if (filterUntagged && item.color) return false;
     if (filterColor && item.color !== filterColor) return false;
     if (filterTag && !item.tags.some((t) => t.toLowerCase() === filterTag)) return false;
     if (query) {
@@ -286,20 +367,26 @@ async function buildBoardSnapshot(args = {}) {
     syncTitleTags: store.syncTitleTags,
     palette: store.palette,
     counts,
-    activeFilter: { color: filterColor || '', tag: args.tag || '', query: args.query || '', includeArchived },
+    activeFilter: {
+      color: filterUntagged ? 'untagged' : (filterColor || ''),
+      tag: args.tag || '',
+      query: args.query || '',
+      includeArchived,
+    },
     conversations: filtered,
     allConversationsCount: merged.length,
   };
 }
 
-async function applyConversationTag(args = {}) {
+export async function applyConversationTag(args = {}) {
   const id = String(args.conversationId || process.env.ANTIGRAVITY_CONVERSATION_ID || '').trim();
   if (!id) {
-    throw new Error('conversationId is required');
+    throw new Error('conversationId is required (pass --id=<uuid> or run inside an Antigravity session)');
   }
   const store = loadStore();
   const paletteByKey = Object.fromEntries(store.palette.map((p) => [p.key, p]));
   const prev = store.items[id] || {};
+  const cached = store.cachedConversations.find((c) => c?.id === id) || null;
 
   let nextColor = prev.color ?? '';
   if (args.color !== undefined) {
@@ -317,14 +404,14 @@ async function applyConversationTag(args = {}) {
   );
   const liveConv = getRes.ok ? getRes.data : null;
   const liveAnn = liveConv?.annotations || {};
-  const liveSummary = liveConv?.state?.summary || '';
+  const liveSummary = liveConv?.state?.summary || cached?.summary || '';
 
   const baseCleanTitle =
     args.title !== undefined
       ? stripSidebarPrefix(args.title)
-      : compactTitle(liveAnn.title || prev.title || '', liveSummary || prev.summary || '', id);
+      : compactTitle(liveAnn.title || prev.title || cached?.rawTitle || '', liveSummary || prev.summary || '', id);
 
-  let nextTags = prev.tags ?? liveAnn.tags ?? [];
+  let nextTags = prev.tags ?? liveAnn.tags ?? cached?.tags ?? [];
   if (Array.isArray(args.tags)) {
     nextTags = Array.from(new Set(args.tags.map((t) => String(t).trim()).filter(Boolean)));
   }
@@ -338,9 +425,12 @@ async function applyConversationTag(args = {}) {
   }
 
   const nextNote = args.note !== undefined ? String(args.note).trim() : (prev.note || '');
-  const nextPinned = args.pinned !== undefined ? Boolean(args.pinned) : Boolean(liveAnn.pinned ?? prev.pinned);
-  const nextStarred = args.starred !== undefined ? Boolean(args.starred) : Boolean(liveAnn.starred ?? prev.starred);
-  const nextArchived = args.archived !== undefined ? Boolean(args.archived) : Boolean(liveAnn.archived ?? prev.archived);
+  const nextPinned = args.pinned !== undefined ? Boolean(args.pinned) : Boolean(liveAnn.pinned ?? prev.pinned ?? cached?.pinned);
+  const nextStarred = args.starred !== undefined ? Boolean(args.starred) : Boolean(liveAnn.starred ?? prev.starred ?? cached?.starred);
+  const nextArchived = args.archived !== undefined ? Boolean(args.archived) : Boolean(liveAnn.archived ?? prev.archived ?? cached?.archived);
+
+  const swatch = paletteByKey[nextColor] || null;
+  const finalNativeTitle = formatNativeTitle(baseCleanTitle, swatch, nextTags, store);
 
   store.items[id] = {
     color: nextColor,
@@ -353,10 +443,14 @@ async function applyConversationTag(args = {}) {
     archived: nextArchived,
     updatedAt: new Date().toISOString(),
   };
+  if (cached) {
+    cached.rawTitle = finalNativeTitle;
+    cached.tags = nextTags;
+    cached.pinned = nextPinned;
+    cached.starred = nextStarred;
+    cached.archived = nextArchived;
+  }
   saveStore(store);
-
-  const swatch = paletteByKey[nextColor] || null;
-  const finalNativeTitle = formatNativeTitle(baseCleanTitle, swatch, nextTags, store);
 
   const annotationsPatch = {
     title: finalNativeTitle,
@@ -388,7 +482,7 @@ async function applyConversationTag(args = {}) {
   };
 }
 
-async function updatePaletteAndSettings(args = {}) {
+export async function updatePaletteAndSettings(args = {}) {
   const store = loadStore();
   const prevDot = store.syncTitleDot;
   const prevTags = store.syncTitleTags;
@@ -421,11 +515,11 @@ async function updatePaletteAndSettings(args = {}) {
   return buildBoardSnapshot(args);
 }
 
-function formatSummaryMarkdown(board) {
+export function formatSummaryMarkdown(board) {
   const lines = [
-    `会话总数：${board.allConversationsCount}（已标色：${board.counts.tagged}）`,
+    `会话总数：${board.allConversationsCount}（已标色：${board.counts.tagged}，未标色：${board.counts.untagged}）`,
   ];
-  for (const item of board.conversations.slice(0, 25)) {
+  for (const item of board.conversations.slice(0, 40)) {
     const label = item.colorLabel || item.colorName;
     const prefix = item.dot ? `${item.dot}${label ? ` [${label}]` : ''} ` : '○ ';
     const tags = item.tags.length ? `  #${item.tags.join(' #')}` : '';
@@ -434,11 +528,15 @@ function formatSummaryMarkdown(board) {
   return lines.join('\n');
 }
 
+// All UI backend tools use visibility: ["app"] so zero MCP tools clutter the Agent context;
+// Agent automation goes cleanly through the bundled `color-tags` Skill CLI instead.
+const APP_ONLY_UI = { visibility: ['app'] };
+
 const TOOLS = [
   {
     name: 'open_color_tags',
     title: '颜色标签',
-    description: 'Open or refresh the Conversation Color Tags organizer.',
+    description: 'Open the Conversation Color Tags UI board.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -446,12 +544,10 @@ const TOOLS = [
         tag: { type: 'string' },
         query: { type: 'string' },
         includeArchived: { type: 'boolean' },
-        lsAddress: { type: 'string' },
-        csrfToken: { type: 'string' },
       },
     },
     _meta: {
-      ui: { resourceUri: APP_URI },
+      ui: { resourceUri: APP_URI, visibility: ['app'] },
       'com.google.antigravity/ui': {
         entrypoints: [
           { type: 'aux_pane', title: '颜色标签' },
@@ -463,7 +559,7 @@ const TOOLS = [
   {
     name: 'set_color_tag',
     title: '设置会话颜色与标签',
-    description: 'Assign or clear a color tag (red/orange/yellow/green/blue/purple/gray/none) or text tags on a conversation.',
+    description: 'Internal UI RPC to update conversation color or tags.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -477,16 +573,16 @@ const TOOLS = [
         pinned: { type: 'boolean' },
         starred: { type: 'boolean' },
         archived: { type: 'boolean' },
-        lsAddress: { type: 'string' },
-        csrfToken: { type: 'string' },
+        includeArchived: { type: 'boolean' },
       },
       required: ['conversationId'],
     },
+    _meta: { ui: APP_ONLY_UI },
   },
   {
     name: 'list_color_tags',
     title: '查询颜色标签会话',
-    description: 'List conversations filtered by color tag, text tag, or keyword.',
+    description: 'Internal UI RPC to list conversations and color tag state.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -494,25 +590,23 @@ const TOOLS = [
         tag: { type: 'string' },
         query: { type: 'string' },
         includeArchived: { type: 'boolean' },
-        lsAddress: { type: 'string' },
-        csrfToken: { type: 'string' },
       },
     },
+    _meta: { ui: APP_ONLY_UI },
   },
   {
     name: 'configure_color_palette',
     title: '配置颜色名称与侧栏同步',
-    description: 'Set custom color labels or toggle syncing color dots / [tag] prefixes into the native sidebar conversation title.',
+    description: 'Internal UI RPC to rename color labels or toggle sidebar dot/tag sync.',
     inputSchema: {
       type: 'object',
       properties: {
         syncTitleDot: { type: 'boolean' },
         syncTitleTags: { type: 'boolean' },
         labels: { type: 'object', additionalProperties: { type: 'string' } },
-        lsAddress: { type: 'string' },
-        csrfToken: { type: 'string' },
       },
     },
+    _meta: { ui: APP_ONLY_UI },
   },
 ];
 
@@ -533,7 +627,7 @@ async function handleRequest(req) {
             tools: { listChanged: false },
             resources: { listChanged: false, subscribe: false },
           },
-          serverInfo: { name: 'color-tags', version: '1.2.0' },
+          serverInfo: { name: 'color-tags', version: '1.3.0' },
         },
       });
     }
@@ -615,7 +709,7 @@ async function handleRequest(req) {
           jsonrpc: '2.0',
           id,
           result: {
-            content: [{ type: 'text', text: `已更新设置` }],
+            content: [{ type: 'text', text: '已更新设置' }],
             structuredContent: board,
           },
         });
@@ -637,48 +731,74 @@ async function handleRequest(req) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const cliIdx = process.argv.indexOf('--cli');
-  if (cliIdx >= 0) {
-    const sub = process.argv[cliIdx + 1] || 'list';
-    const kv = Object.fromEntries(
-      process.argv.slice(cliIdx + 2).filter((a) => a.startsWith('--')).map((a) => {
+export async function runCli(argv = process.argv.slice(2)) {
+  const sub = (argv[0] && !argv[0].startsWith('--') ? argv[0] : 'list').toLowerCase();
+  const rawFlags = argv[0] && !argv[0].startsWith('--') ? argv.slice(1) : argv;
+  const kv = Object.fromEntries(
+    rawFlags
+      .filter((a) => a.startsWith('--'))
+      .map((a) => {
         const eq = a.indexOf('=');
         return eq > 0 ? [a.slice(2, eq), a.slice(eq + 1)] : [a.slice(2), 'true'];
       }),
-    );
-    (async () => {
-      if (sub === 'set') {
-        const res = await applyConversationTag({
-          conversationId: kv.id || process.env.ANTIGRAVITY_CONVERSATION_ID,
-          color: kv.color,
-          title: kv.title,
-          addTag: kv.addTag,
-          removeTag: kv.removeTag,
-          tags: kv.tags !== undefined ? (kv.tags ? kv.tags.split(',').map((s) => s.trim()).filter(Boolean) : []) : undefined,
-          note: kv.note,
-          pinned: kv.pinned !== undefined ? kv.pinned === 'true' : undefined,
-          starred: kv.starred !== undefined ? kv.starred === 'true' : undefined,
-          archived: kv.archived !== undefined ? kv.archived === 'true' : undefined,
-        });
-        console.log(JSON.stringify(res, null, 2));
-      } else if (sub === 'config') {
-        const board = await updatePaletteAndSettings({
-          syncTitleDot: kv.syncTitleDot !== undefined ? kv.syncTitleDot === 'true' : undefined,
-          syncTitleTags: kv.syncTitleTags !== undefined ? kv.syncTitleTags === 'true' : undefined,
-          labels: kv.labels ? JSON.parse(kv.labels) : undefined,
-        });
-        console.log(formatSummaryMarkdown(board));
-      } else {
-        const board = await buildBoardSnapshot({
-          color: kv.color,
-          tag: kv.tag,
-          query: kv.query,
-          includeArchived: kv.includeArchived === 'true',
-        });
-        console.log(formatSummaryMarkdown(board));
+  );
+
+  if (sub === 'set') {
+    const res = await applyConversationTag({
+      conversationId: kv.id || kv.conversationId || process.env.ANTIGRAVITY_CONVERSATION_ID,
+      color: kv.color,
+      title: kv.title,
+      addTag: kv.addTag ?? kv['add-tag'],
+      removeTag: kv.removeTag ?? kv['remove-tag'],
+      tags: kv.tags !== undefined ? (kv.tags ? kv.tags.split(',').map((s) => s.trim()).filter(Boolean) : []) : undefined,
+      note: kv.note,
+      pinned: kv.pinned !== undefined ? kv.pinned === 'true' : undefined,
+      starred: kv.starred !== undefined ? kv.starred === 'true' : undefined,
+      archived: kv.archived !== undefined ? kv.archived === 'true' : undefined,
+    });
+    console.log(JSON.stringify(res, null, 2));
+    return;
+  }
+
+  if (sub === 'palette' || sub === 'config') {
+    const labels = kv.labels ? JSON.parse(kv.labels) : {};
+    for (const p of DEFAULT_PALETTE) {
+      if (kv[p.key] !== undefined) labels[p.key] = kv[p.key];
+    }
+    const syncDotRaw = kv.syncTitleDot ?? kv['sync-dot'];
+    const syncTagsRaw = kv.syncTitleTags ?? kv['sync-tags'];
+    const board = await updatePaletteAndSettings({
+      syncTitleDot: syncDotRaw !== undefined ? syncDotRaw === 'true' : undefined,
+      syncTitleTags: syncTagsRaw !== undefined ? syncTagsRaw === 'true' : undefined,
+      labels: Object.keys(labels).length ? labels : undefined,
+    });
+    if (kv.json === 'true') {
+      console.log(JSON.stringify({ palette: board.palette, syncTitleDot: board.syncTitleDot, syncTitleTags: board.syncTitleTags }, null, 2));
+    } else {
+      for (const p of board.palette) {
+        console.log(`${p.dot} ${p.key.padEnd(7)} ${p.label || `(${p.name} · 未命名)`}`);
       }
-    })().catch((e) => {
+    }
+    return;
+  }
+
+  const board = await buildBoardSnapshot({
+    color: kv.color,
+    tag: kv.tag,
+    query: kv.query,
+    includeArchived: (kv.includeArchived ?? kv['include-archived']) === 'true',
+  });
+  if (kv.json === 'true') {
+    console.log(JSON.stringify(board, null, 2));
+  } else {
+    console.log(formatSummaryMarkdown(board));
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const cliIdx = process.argv.indexOf('--cli');
+  if (cliIdx >= 0) {
+    runCli(process.argv.slice(cliIdx + 1)).catch((e) => {
       console.error(e?.message || e);
       process.exit(1);
     });
